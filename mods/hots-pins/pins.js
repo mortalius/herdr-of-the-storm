@@ -57,7 +57,7 @@ for t in turns:
 print(json.dumps({"session_id": sid, "cwd": inp.get("cwd") or "", "turns": turns}, ensure_ascii=False))
 `;
 
-// A terminal's Claude session, newest turn last, read on the terminal's machine (`devlab/t13` runs on devlab,
+// A terminal's Claude session, newest turn last, read on the terminal's machine (`box/t13` runs on the machine `box`,
 // `t13` here). Needs python3 there and the status line wrapper of extras/claude-code.
 export async function sessionTurns(address, count = 40) {
   const [machine, term] = address.includes("/") ? address.split("/") : [null, address];
