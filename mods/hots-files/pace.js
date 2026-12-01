@@ -2,7 +2,7 @@
 // (which shares one scan with `changes`; this panel reads git its own way and paces itself):
 // every POLL ms while the window is in front, slower after a slow read, and not at all behind
 // another app, where a change only counts as seen and is read once the window is back.
-// Pure, so tests/pace.test.mjs runs it in node: the time comes in.
+// Pure: the time comes in.
 
 export const POLL = 10000;
 const SLOW = 500, MOST = 60000;

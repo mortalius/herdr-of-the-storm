@@ -1,6 +1,6 @@
 // The SVG's size: width/height attributes, else its viewBox, else the CSS default;
 // an attribute follows whitespace, so stroke-width is no width;
-// zeros when the text has no svg tag. Pure (no Herdr imports), so tests/svg-size.test.mjs runs it in node.
+// zeros when the text has no svg tag. Pure (no Herdr imports).
 export function svgSize(text) {
   const tag = text.match(/<(?:[\w.-]+:)?svg\b[^>]*>/i)?.[0];
   if (!tag) return { width: 0, height: 0 };

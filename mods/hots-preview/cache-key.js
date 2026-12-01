@@ -1,5 +1,4 @@
-// Names for files in data/hots-preview/: rendered pages and cached pictures. Pure, so
-// tests/cache-key.test.mjs runs it in node: the time and the random part come in.
+// Names for files in data/hots-preview/: rendered pages and cached pictures. Pure: the time and the random part come in.
 
 // A short, stable name for a path (FNV-1a).
 export function key(text) {

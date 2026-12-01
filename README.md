@@ -47,16 +47,11 @@ lost it (a machine restart, `hc server stop`): copy it to `~/.claude/` and add t
 
 Read-only `git` and `gh` in your spaces' folders (sidebar, files panel), `hc machine`, `sh -c cat` of the
 snapshot folder on each machine with spaces every few seconds, and `python3` on a terminal's machine when you
-pin an answer. The mods write under the Herdr app home only (`pins/`, `notes/`, their own data); the agent
-integrations in the top-left menu, inherited from herdr-roundup, change an agent's config only when you switch
-one on. No network of its own; `gh` reaches GitHub for repositories hosted there.
+pin an answer. The mods write under the Herdr app home only (`pins/`, `notes/`, their own data). No network
+of its own; `gh` reaches GitHub for repositories hosted there.
 
 ## Credits and licence
 
-Apache-2.0 (`LICENSE`). Built from [herdr-roundup](https://github.com/carstenlucke/herdr-roundup),
-[better-sidebar](https://github.com/munza/herdr-mods) and Herdr App's own mods; details and other parts in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Heroes of the Storm and its hero portraits are trademarks and copyright of Blizzard Entertainment, Inc. This is a
-non-commercial fan project, not affiliated with or endorsed by Blizzard; the portraits are not covered by this
-repository's licence.
+Apache-2.0 (`LICENSE`). Parts come from Herdr App's own mods and other open-source work:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Hero portraits from
+[heroesofthestorm.fandom.com](https://heroesofthestorm.fandom.com/wiki/Hero).

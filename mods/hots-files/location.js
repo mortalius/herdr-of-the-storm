@@ -1,5 +1,4 @@
-// Which folder the panel shows: the focused pane's. Pure, so tests/location.test.mjs runs
-// it in node: Herdr's spaces, panes and focused come in as functions ({ spaces, panes,
+// Which folder the panel shows: the focused pane's. Pure: Herdr's spaces, panes and focused come in as functions ({ spaces, panes,
 // focused } from "herdr", or fixtures), and `lastRoot` is the panel's memory of them.
 
 // The focused pane's folder { cwd, on }; when the focused pane is a mod, the first terminal of

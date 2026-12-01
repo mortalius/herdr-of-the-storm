@@ -1,5 +1,5 @@
 // The panel's rows: All from the disk, the search hits as a tree, Changed from git's paths,
-// and the status a row shows. Pure, so tests/rows.test.mjs runs it in node. `git` is what
+// and the status a row shows. Pure. `git` is what
 // git.js's readGit answers; `tree` the panel's { entries, folders, shut }.
 //
 // Every row: { rel, name, dir, depth, open, gone, disk, link, broken, blocked }. gone: not on

@@ -1,5 +1,5 @@
 // Paths relative to the shown folder: "/"-separated, "" for the folder itself, and the way
-// back to an absolute path. Pure, so tests/tree.test.mjs runs it in node.
+// back to an absolute path. Pure.
 
 export const dirOf = (rel) => (rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "");
 export const baseOf = (rel) => rel.slice(rel.lastIndexOf("/") + 1);

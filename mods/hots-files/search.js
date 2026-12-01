@@ -1,6 +1,6 @@
 // Search in All: matching against the index, where the cursor goes after it, when the index
 // is read again, and what a batch of the folder watch does to the index and the tree. Pure,
-// so tests/search.test.mjs runs it in node: the time (`now`), the shown folder, its machine's
+//: the time (`now`), the shown folder, its machine's
 // home and git's answer come in as parameters.
 //
 // An index: { dirs: Set, all: [], lower: [] (all in lower case), full, cut, files (how many

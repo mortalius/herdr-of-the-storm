@@ -1,8 +1,8 @@
 // When closing a tab or a pane asks first. Herdr's own tab.close asks only when the space would close
 // with it, and Herdr's Settings have no switch for it, so every way this layout closes one comes here:
 // a tab's × and menu and cmd-w (hots-tabs), a pane's × and menu (hots-pane) and cmd-shift-w (hots-tabs).
-// Mods can't import from each other: this file is copied as-is into both, and scripts/sync.sh
-// refuses to install copies that differ.
+// Mods can't import from each other: this file is copied as-is into both; keep the copies equal.
+// #agent-guidance: always update in sync with the other copy (mods/hots-pane/close.js, mods/hots-tabs/close.js)
 import { spaces, panes, agents, terminals, run, openOverlay, closeOverlay, shared, setShared } from "herdr";
 
 // One choice for tabs (the tab menu sets it) and one for panes (the terminal menu), each under the
@@ -23,9 +23,8 @@ export function tabLead(c) {
 }
 export const tabProgram = (c) => tabLead(c)?.program;
 
-// An agent's title as a name, by the rule of roundup-agents' clean() (mods can't import from each
-// other): a title item that is only a Codex thread id goes (what hots-pane's context meter
-// integration adds to Codex's title), then what an agent puts in front, a status glyph or spinner
+// An agent's title as a name, by the rule of the agents list's clean() (mods can't import from each
+// other): a title item that is only a Codex thread id goes, then what an agent puts in front, a status glyph or spinner
 // with its separator and Codex's blinking "[ ! ] " / "[ . ] "; an opening bracket, a quote or an
 // emoji of the title's own stays.
 const THREAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1,12}(?:\.\.\.)?$/i;

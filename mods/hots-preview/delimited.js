@@ -1,5 +1,5 @@
 // CSV and TSV: the delimiter, the rows (quotes per RFC 4180), and column widths.
-// Pure (no Herdr imports), so tests/delimited.test.mjs runs it in node.
+// Pure (no Herdr imports).
 
 /** Tab for .tsv; for .csv, a semicolon when the first record has more of them than commas,
  *  counting only those outside quoted cells (a quoted cell may also span lines). */

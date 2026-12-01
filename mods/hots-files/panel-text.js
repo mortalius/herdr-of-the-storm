@@ -1,6 +1,6 @@
 // What the panel says: the note over an empty list, the footer's lines, a link's tooltip,
 // why search can't use git's files, and git's colors (theme names, from the theme `t`).
-// Pure, so tests/panel-text.test.mjs runs it in node.
+// Pure.
 import { PER_FOLDER, INDEX_DIRS, INDEX_PATHS } from "./disk-rules.js";
 import { CHANGED_LIMIT } from "./rows.js";
 import { FIND_LIMIT } from "./search.js";

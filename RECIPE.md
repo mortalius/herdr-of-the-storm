@@ -13,7 +13,8 @@ focused session's numbers, and the mouse's side buttons jump back and forth betw
 Left to right:
 
 - **Left sidebar**, 268px (min 40, max 480), the theme's chrome color:
-  - **Brand** row, 46px: the logo, "Herdr of the Storm", search and sidebar buttons. Dragging it moves the window.
+  - **Brand** row, 46px: a gold hexagon logo with a blue lightning bolt, "Herdr of the Storm", search and
+    sidebar-toggle buttons. Dragging it moves the window.
   - **Spaces** list (`hots-sidebar`, view `lists`): tabs **Spaces** / **Agents**; machines as groups
     ("This computer", then each connected machine) with + and a status dot; under each space its terminals as
     a tree of hero cards. A space row: its initial in a colored square and its name.
@@ -23,7 +24,7 @@ Left to right:
     a split **+** button (left half: new Claude Code tab; chevron: Claude Code or Terminal); **Files**,
     **Changes**, **Pins**, **Notes** buttons; window buttons on Windows and Linux.
   - **Panes** of the shown tab: radius 10, gap 8, 1px border, the accent color when focused, a 30px header
-    (program icon, pane name, terminal id, folder, agent status, context meter; rename, split, zoom, close).
+    (program icon, pane name, terminal id, folder, agent status; on hover rename, split, zoom, close).
   - **Files / Changes** panel, 368px (min 280, max 900), hidden until its button is clicked.
   - **Right sidebar**, 300px (min 220): a stack of **Pins** and **Notes**, chosen by the tab bar's buttons.
   - **Status bar**, 28px: the focused terminal's machine and branch, the number of agents, then for Claude Code:
@@ -86,9 +87,9 @@ Mods:
 | --- | --- |
 | `hots-sidebar` | better-sidebar 3.10.0 (munza/herdr-mods) with `views/hero-card.js`: the cards, the heroes, `heroes/*.png` (61×61, 92 heroes) |
 | `hots-tabs` | tab bar; `new-split.js` the + button; `sideButton()` Pins / Notes; `focus-back.js` the mouse history |
-| `hots-pane` | pane header and terminal menu (Pin answer first), from Roundup's `roundup-pane` |
-| `hots-chrome` | brand row and footer, from Roundup's `roundup-workspace-chrome` |
-| `hots-files`, `hots-preview`, `hots-confirm` | files panel, file preview, confirm dialogs, from Roundup |
+| `hots-pane` | pane header and terminal menu (Pin answer first) |
+| `hots-chrome` | brand row (`logo.svg`) and footer |
+| `hots-files`, `hots-preview`, `hots-confirm` | files panel with git state, file preview, confirm dialogs |
 | `hots-menu` | context menus, from Herdr's `menu`: New Terminal / New Claude Code for a space |
 | `hots-status` | status bar, from Herdr's `workspace-status`; publishes shared `claude-cards` for the cards |
 | `hots-pins` | the Pins tab, the pick dialog and the viewer window; pins in `<home>/pins/*.md` |
@@ -110,7 +111,7 @@ JSON snapshot per Herdr terminal (`~/.cache/herdr-statusline/<HC_TERMINAL_ID>`):
 `extras/claude-code/herdr-resume.sh` (optional, sourced from `~/.bashrc`) reruns `claude --resume <id>` in a
 terminal herdr-core lost while Claude Code was running in it.
 
-Art: hero portraits from heroesofthestorm.fandom.com (Blizzard's; see `THIRD_PARTY_NOTICES.md`).
+Art: hero portraits from heroesofthestorm.fandom.com/wiki/Hero (61×61 PNG); the logo is `mods/hots-chrome/logo.svg`.
 
 ## Watch out
 
@@ -120,8 +121,6 @@ Art: hero portraits from heroesofthestorm.fandom.com (Blizzard's; see `THIRD_PAR
 - A stack child hidden by an earlier click stays hidden inside the stack: `herdr-app do layout.show '{"id":"pins"}'`.
 - Herdr's built-in `"tabs"` stack header labels children by number, so the right sidebar has none: the tab
   bar's buttons are its tabs.
-- A layout file with a `version` field turns on the Roundup updater inherited by `hots-chrome`
-  (it would offer Roundup's releases). Keep `version` out.
 - The status bar's cost is your status line's first `$` figure when it prints one, else Claude Code's
   `cost.total_cost_usd`.
 - Mouse history lives in memory: empty after a restart. Heroes are kept per terminal address; a list over 400

@@ -89,7 +89,7 @@ export async function listDir(path, on) {
 // Every path below root, "/"-separated and relative: { dirs: Set, all: [], full, cut }.
 // `full` is false when a limit cut it short; `cut` says which ("dirs", "files").
 // Skips PRUNE (and HOME_PRUNE: at home its top level, at / any), 12 levels deep (5 at home or
-// /; the home of the folder's machine). Not on Windows yet (issue #10), nor without sh: an
+// /; the home of the folder's machine). Not on Windows yet, nor without sh: an
 // error with noIndex.
 export async function buildIndex(root, on) {
   if (windows(on)) throw noIndex("Search can't read the disk on Windows yet");

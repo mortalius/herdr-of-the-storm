@@ -16,7 +16,7 @@ export function shortcut(actions) {
   return "";
 }
 
-// The menu's heights in px, so its popup can be sized to fit (tests/menu-height.test.mjs):
+// The menu's heights in px, so its popup can be sized to fit:
 // the padding at top and bottom, a row, a separator line with its margin, and the heading
 // over the three choices (its line, then HEAD_FONT px text with HEAD_PT above and HEAD_PB
 // below). The render draws with these parts; HEAD_LINE, the text's line height, is assumed.

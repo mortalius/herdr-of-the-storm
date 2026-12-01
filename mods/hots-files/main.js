@@ -99,7 +99,7 @@ export default class Files extends View {
         else if (c.startsWith("view:")) this.setView(c.slice(5), cx);
         else if (c.startsWith("source:")) this.setSource(c.slice(7), cx);
         else if (c === "menu") { const r = this.shown.find((x) => x.rel === this.cursor); if (r && !this.file) this.openKeyMenu(r); }
-        // For scripts (scripts/smoke.sh), with a path below the shown folder: what Enter on a
+        // For scripts (`herdr-app do`), with a path below the shown folder: what Enter on a
         // file does (its tab in hots-preview) and what a double-click does (the floating window).
         // Every shown panel gets them: a script shows one panel, already on the right folder.
         else if (c.startsWith("tab:") || c.startsWith("float:")) this.scriptOpen(c, cx);

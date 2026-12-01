@@ -1,5 +1,4 @@
-// One folder's entries from sh, and their parsing. Pure, so tests/listing.test.mjs runs it
-// against a real sh in node.
+// One folder's entries from sh, and their parsing. Pure.
 //
 // The script's arguments: the folder. Per entry it prints its kind (d, f; a link: D, F, or B
 // when it points nowhere) and its name, then an empty field, then each link's target as

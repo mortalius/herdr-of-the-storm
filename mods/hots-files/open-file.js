@@ -1,6 +1,6 @@
 // How a file opens in hots-preview: a new tab, or a split beside the focused
 // pane, or the pane already showing it, or the floating window. No Herdr imports: openTab
-// gets Herdr's functions passed in, so tests/open-file.test.mjs runs it in node.
+// gets Herdr's functions passed in.
 import { pathKey, samePath } from "./paths.js";
 
 // Shared keys. Each preview tab opened here carries a token in its props (props.token).

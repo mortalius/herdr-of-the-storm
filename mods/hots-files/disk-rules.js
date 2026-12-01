@@ -1,5 +1,5 @@
 // What the disk index leaves out and how deep it reads, the tree's order, and the limits
-// disk.js reads by. Pure, so tests/disk-rules.test.mjs runs it in node: `home` is the home
+// disk.js reads by. Pure: `home` is the home
 // of the folder's machine ("" when not known), which disk.js passes in.
 
 export const PER_FOLDER = 500;

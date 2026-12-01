@@ -1,4 +1,4 @@
-// Paths in every system's form. Pure, so tests/paths.test.mjs runs it in node.
+// Paths in every system's form. Pure.
 // A Windows path comes with \, / or both; a backslash in a POSIX name stays. A path
 // starting // is a Windows share: localPath settles that off Windows, where it is a slip.
 

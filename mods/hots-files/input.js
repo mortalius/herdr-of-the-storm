@@ -1,6 +1,6 @@
 // What clicks and keys in the panel do: the context menu's entries and height, where the
 // keyboard menu hangs and how its keys move, the cursor's moves, and what a click on a row
-// asks for. Pure, so tests/input.test.mjs runs it in node: the platform (`mac`) and the
+// asks for. Pure: the platform (`mac`) and the
 // list's measured height come in as parameters.
 
 export const ROW = 26;

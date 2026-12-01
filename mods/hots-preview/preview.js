@@ -22,8 +22,7 @@ import { systemOf } from "./platform.js";
 // How often a file whose folder can't be watched is looked at (watch).
 const POLL = 3000;
 // What each copy shows, written on the "state" command under "tab:<file>" or "float:<file>"
-// (scripts/smoke.sh reads it). One record per kind and file: two shown tab copies of the same
-// file would share one; the smoke test shows one at a time.
+// (for scripts). One record per kind and file: two shown tab copies of the same file share one.
 const DEBUG = "hots-preview.debug";
 // The language of Raw, per viewer that has one (as each viewer's rawToggle names it).
 const RAW = { markdown: "markdown", json: "json", table: "text" };
@@ -61,7 +60,7 @@ export class Preview {
     this.commands(cx);
   }
 
-  // Commands for scripts (scripts/smoke.sh): every shown copy gets them (keys bind none).
+  // Commands for scripts (`herdr-app do`): every shown copy gets them (keys bind none).
   // "to-tab": the floating window presses Open in tab. "raw": Raw on, where the viewer has it.
   // "state": the copy writes what it shows to shared DEBUG, under its kind and file: how often
   // it loaded, Raw, and the text's length and hash, so a script sees a reload without a picture,

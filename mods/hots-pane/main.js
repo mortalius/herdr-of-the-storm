@@ -1,59 +1,18 @@
-// A pane's header, cloned from Herdr's `pane` mod:
-//   { "tab": "active", "pane": { "header": { "content": { "mod": "hots-pane" } } } }
-// Shows the program's icon, the pane's name, its id, the folder and the agent's status;
-// buttons rename, split, zoom and close this pane. Props from the app: { pane, terminal }.
+// A pane's header: the program's icon, the pane's name, its id, the folder and the agent's status; on hover,
+// rename, split, zoom and close. Props from the app: { pane, terminal }. The same mod is the layout's
+// `terminal_menu`: props { tab: "pane", target: { pane, terminal }, overlay } draw the right-click menu.
 //
-// - The id is the terminal's address (`t7`, what `hc` and Cmd-click take); a mod pane has no
-//   terminal and shows its pane id, shortened. Double-click it: copied to the clipboard.
-// - A name: double-click the name, the pencil on hover, or Rename in the terminal's menu. All
-//   three run Herdr's `pane.rename` (0.1.17), which asks in Herdr's own prompt and keeps the name
-//   with the pane's tab (`panes()[i].name`; a mod pane has one too). An empty name goes back to the
-//   program's name. From outside: `herdr-app do pane.rename --pane <id> --name Build`.
-// - Roundup 0.11.0-beta.3 and earlier kept the name itself (a terminal's label `hots-pane.name`,
-//   shared `hots-pane.names` for mod panes): a header that finds one gives it to its pane, then
-//   removes it (`adopt`; docs/adr/0001-pane-names-in-core-labels.md).
-// - Closing asks first as "Ask before closing a pane" in the terminal's menu says; a tab's only pane
-//   as the tab menu's choice for tabs says (close.js, shared with hots-tabs). Ways to close: the ×,
-//   cmd-shift-w (`hots-tabs.close-pane`: the tab bar has one copy, every header would get it) and
-//   Close pane in the terminal's right-click menu, which is this mod too (the layout's `terminal_menu`).
+// - The id is the terminal's address (`t7`, what `hc` takes); a mod pane shows its pane id, shortened.
+//   Double-click it: copied to the clipboard.
+// - A name: double-click it, the pencil on hover, or Rename in the menu; all run Herdr's `pane.rename`.
+// - Closing asks first as "Ask before closing a pane" in the menu says (close.js, shared with hots-tabs).
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, terminals, props, run, theme, settings, home, hc, shared, setShared, focused, layout, window, openOverlay } from "herdr";
+import { panes, terminals, props, run, theme, settings, home, layout, openOverlay } from "herdr";
 import { closePane, givenName, fallbackName } from "./close.js";
 import { menuView, shortcut } from "./menu.js";
-import { folder, paneId, paneFrame, oldName, OLD_LABEL, OLD_NAMES, MOVED } from "./header-text.js";
-// Roundup's own: the agent's context meter (context/, context-io.js, context-view.js; RECIPE "Context").
-import { ContextReader, sweep } from "./context/reader.js";
-import { makeIo } from "./context-io.js";
-import { meter, headerTiers, sameTiers } from "./context-view.js";
-import { integrationWord } from "./context/card.js";
-// The plan limits of the agent's account, beside the context in the same pill (limits/; RECIPE "Limits").
-import { sharedStore } from "./limits/store.js";
-import { shownState } from "./limits/text.js";
-
-// Integration files of ended terminals go once an hour, by whichever header gets there first.
-let lastSweep = 0;
-const SEE_MS = 2000;
-// An old name's label removal (adopt): when each terminal may try next.
-const dropAt = new Map();
-const DROP_MS = 60_000;
-// A terminal into shared MOVED, or out of it; read just before writing, so other headers' entries stay.
-function moved(source, on) {
-  const all = { ...(shared(MOVED) ?? {}) };
-  if (Boolean(all[source]) === on) return;
-  if (on) all[source] = true; else delete all[source];
-  setShared(MOVED, Object.keys(all).length ? all : null);
-}
-// A hover card draws above popups: the meter's stays empty while one of these holds an overlay id.
-// This mod's own menu writes its to OVERLAY and clears only its own (as hots-menu does);
-// hots-menu's menus and the close confirmation (close.js) write theirs.
-const OVERLAY = "hots-pane.overlay";
-const covered = () => Boolean(shared("hots-menu.open") || shared("hots-confirm.open") || shared(OVERLAY));
-// The state of an agent's integration as the logo menu read it (hots-chrome, issue #48),
-// for the card's notes: "on", "older" (on, in an earlier install's form: the menu's `form`), "off",
-// "broken", "unknown", "windows" (none there), or null (not read).
-const integrationOf = (agent) => integrationWord(shared("hots-chrome.integrations")?.[agent], window()?.platform);
+import { folder, paneId, paneFrame } from "./header-text.js";
 
 function icon(p, size, color) {
   if (!p?.icon) return null;
@@ -93,9 +52,6 @@ export default class Pane extends View {
   init(_props, cx) {
     this.hovered = false;
     this.copied = false;
-    // The menu is an overlay: its id goes to OVERLAY until it closes.
-    this.overlay = (props()?.target && props()?.overlay) || null;
-    if (this.overlay) setShared(OVERLAY, this.overlay);
     // The terminal's right-click menu: props { tab: "pane", target: { pane, terminal }, overlay }.
     if (props()?.target) {
       this.at = 0;
@@ -103,51 +59,10 @@ export default class Pane extends View {
       this.handle.focus();
       return;
     }
-    // init's cx outlives this call (an AsyncContext): its timer gives hc get a deadline.
-    this.context = new ContextReader(makeIo({ after: (ms, f) => cx.timer.after(ms, f), limits: sharedStore }));
-    this.width = null;
-    this.limitsShown = "";
-    // A header in a hidden tab doesn't render, so render's see() misses the tab going and coming
-    // back, and status changes there: this look tells the reader (no I/O, only panes() and focused()).
-    // The same look draws the header again when its account's limits changed (another pane read
-    // them into the store), went stale or passed a reset; each minute while hovered, for the card's times.
-    cx.timer.every(SEE_MS, (cx) => {
-      const p = this.me();
-      if (p) this.adopt(p);
-      if (p) this.context.see(p, focused()?.tab === p.tab, cx);
-      // Kept here, not only in render(): a header in a hidden tab doesn't render, and would ask
-      // for a draw on every look from the first change on.
-      const shown = shownState(this.limits(), Date.now(), this.hovered);
-      if (shown !== this.limitsShown) { this.limitsShown = shown; cx.notify(); }
-    });
-    cx.timer.every(10 * 60_000, (cx) => {
-      if (Date.now() - lastSweep < 3_600_000) return;
-      lastSweep = Date.now();
-      cx.spawn(async () => { await sweep(makeIo(), terminals().map((t) => t.address)).catch(() => 0); });
-    });
-  }
-
-  // Only its own entry: a newer menu may have taken the key meanwhile. (One left by a
-  // crash goes with the next overlay, which writes its id and clears it on closing.)
-  async close() {
-    if (this.overlay && shared(OVERLAY) === this.overlay) setShared(OVERLAY, null);
-    this.context?.close();
   }
 
   me() {
     return panes().find((p) => p.pane === props()?.pane);
-  }
-
-  // The plan limits of the account this pane's agent runs on, or null (no agent, no reading).
-  limits() {
-    return this.context?.account ? sharedStore.get(this.context.account) : null;
-  }
-
-  // The header's tiers, the context part's and the limit part's (context-view.js, headerTiers):
-  // limits beside a context number take the wider thresholds where they draw something there;
-  // limits alone (a session before its first answer) keep the context's own.
-  tierNow(limits = this.limits(), now = Date.now()) {
-    return headerTiers(this.width, settings()?.zoom, { limits, reading: this.context?.reading, now });
   }
 
   // --- the header ---
@@ -165,40 +80,6 @@ export default class Pane extends View {
         action();
       })
       .child(svg(`mods/hots-pane/${icon}.svg`).size(14));
-  }
-
-  // A name Roundup kept itself before Herdr named panes (header-text.js, oldName) moves over:
-  // given to the pane once per copy, and removed as soon as the pane shows a name (at once when
-  // the rename shows right away, else at the next look). From the timer, a hidden tab's header too.
-  adopt(p) {
-    const term = p.terminal ? terminals().find((t) => t.address === p.terminal) : null;
-    // A terminal that isn't listed (its machine is away) has no labels to go by: an absent label
-    // there says nothing, and taking it for gone would take the terminal out of MOVED.
-    if (p.terminal && !term) return;
-    const old = oldName(p, term?.labels, shared(OLD_NAMES), shared(MOVED));
-    if (!old) return;
-    if (old.step === "forget") { moved(old.source, false); return; }
-    if (old.step === "give") {
-      if (this.gave) return;
-      this.gave = true;
-      try { run("pane.rename", { pane: p.pane, name: old.name }); } catch { return; /* the next start tries again */ }
-      if (!this.me()?.name) return;
-    }
-    if (!p.terminal) {
-      const { [p.pane]: _moved, ...rest } = shared(OLD_NAMES) ?? {};
-      setShared(OLD_NAMES, Object.keys(rest).length ? rest : null);
-      return;
-    }
-    // The terminal goes into MOVED before its label is asked to go: from then on its pane is never
-    // given the old name again. At most one removal a minute per terminal (a machine that is away,
-    // or a label not yet seen gone), counted from its start, so no lock is left by a header that
-    // closed meanwhile; only hc's code 0 counts, and MOVED keeps it until the label is visibly gone.
-    moved(old.source, true);
-    if (Date.now() < (dropAt.get(old.source) ?? 0)) return;
-    dropAt.set(old.source, Date.now() + DROP_MS);
-    hc(["label", p.terminal, `${OLD_LABEL}=`]).then((r) => r?.code === 0, () => false).then((ok) => {
-      if (!ok) dropAt.set(old.source, Date.now() + DROP_MS);
-    });
   }
 
   copyId(cx, id) {
@@ -224,23 +105,9 @@ export default class Pane extends View {
     const pane = p.pane;
     // A header the layout puts below its pane draws its divider above itself.
     const bottom = paneFrame(layout())?.header?.position === "bottom";
-    this.context?.see(p, focused()?.tab === p.tab, cx);
-    // The tier from the current zoom, so a zoom change re-tiers without a new measurement.
-    const now = Date.now();
-    const limits = this.limits();
-    this.limitsShown = shownState(limits, now, this.hovered);
-    this.shownTier = this.tierNow(limits, now);
-    const ctx = this.context && meter(t, { pane, reading: this.context.reading, tier: this.shownTier, agent: this.context.strategy?.id, hint: this.context.hint, covered: covered(),
-      limits, now, program: p.program?.name ?? null, integration: integrationOf(this.context.strategy?.id),
-      // An icon of its own: an element belongs to the one parent it's given (gpui-kit.d.ts).
-      head: { pic: icon(p.program, 14, t.dim), name, id: id.shown, font } });
     return h_flex()
       .id(`pane-head-${pane}`)
       .size_full()
-      // The width is kept on every change (a later zoom tiers it), but only a new tier re-renders.
-      // The limits are this render's: a drag fires many events, and the store's reading changes
-      // only with a redraw (the 2 s timer draws when it does).
-      .on_size_change((size, cx) => { this.width = size.width; if (!sameTiers(this.tierNow(limits), this.shownTier)) cx.notify(); })
       .px(10)
       .gap(8)
       .items_center()
@@ -279,15 +146,13 @@ export default class Pane extends View {
         .on_click((e, cx) => { if (e.click_count === 2) { cx.stop_propagation(); this.copyId(cx, id); } })
         .child(this.copied ? "copied" : id.shown))
       .child(div().flex_1().truncate().text_color(t.dim).child(folder(p.cwd, home())))
-      // Roundup: the hover buttons come before the meter and the status (Herdr: after the status),
-      // so those two stay where they are when the pointer enters the header.
+      // The hover buttons come before the status, so it stays where it is when the pointer enters.
       .when(this.hovered, el => el
         .child(this.button(t, `ph-n-${pane}`, "rename", "Rename", () => run("pane.rename", { pane })))
         .child(this.button(t, `ph-r-${pane}`, "split-right", "Split right", () => run("pane.split", { direction: "right", pane })))
         .child(this.button(t, `ph-d-${pane}`, "split-down", "Split down", () => run("pane.split", { direction: "down", pane })))
         .child(this.button(t, `ph-z-${pane}`, p.zoomed ? "unzoom" : "zoom", p.zoomed ? "Unzoom" : "Zoom", () => run("pane.zoom", { pane })))
         .child(this.button(t, `ph-x-${pane}`, "close", "Close", () => closePane(pane))))
-      .when(Boolean(ctx), (el) => el.child(ctx))
       .when(st === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
       .when(st === "blocked", el => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).child("Needs you")))
       .when(st === "done", el => el.child(div().size(7).flex_none().rounded(4).bg(t.done)));
