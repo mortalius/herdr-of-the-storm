@@ -12,6 +12,7 @@ their notices are kept here, as the licences require.
 | the same parts of `mods/hots-files/`, through `filetree` | claude-code-filetree, which `filetree` ports | MIT | (c) 2026 Kurt Buhler |
 | `mods/hots-files/icons/`, `mods/hots-files/icons.js` | [Symbols](https://github.com/miguelsolorio/vscode-symbols) 0.0.26 | MIT (`mods/hots-files/icons/LICENSE`) | (c) 2020-22 Miguel Solorio |
 | `mods/hots-files/fonts/Geist-Italic.ttf` | [Geist](https://github.com/vercel/geist-font) 1.8.2, unchanged | SIL Open Font License 1.1 (`mods/hots-files/fonts/OFL.txt`) | (c) 2024 The Geist Project Authors |
+| `mods/hots-pane/sparkles.svg`, `mods/hots-pane/dices.svg` | [Lucide](https://lucide.dev) `sparkles`, `dices` | ISC | (c) Lucide Contributors 2022, portions (c) Cole Bemis 2013-2022 (Feather, MIT) |
 | `mods/hots-files/link.svg` | [Lucide](https://lucide.dev) `arrow-up-right` | ISC | (c) Lucide Contributors 2022, portions (c) Cole Bemis 2013-2022 (Feather, MIT) |
 | `mods/hots-sidebar/heroes/*.png` | the hero portraits of [heroesofthestorm.fandom.com/wiki/Hero](https://heroesofthestorm.fandom.com/wiki/Hero) | — | — |
 

@@ -9,7 +9,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, terminals, props, run, theme, settings, home, layout, openOverlay } from "herdr";
+import { panes, terminals, props, run, theme, settings, home, layout, openOverlay, shared, setShared } from "herdr";
 import { closePane, givenName, fallbackName } from "./close.js";
 import { menuView, shortcut } from "./menu.js";
 import { folder, paneId, paneFrame } from "./header-text.js";
@@ -24,18 +24,45 @@ function icon(p, size, color) {
 // zoom or close: its pane is the block's id. Those rows (`inTab`) go, as in Herdr's menu, and with
 // Close pane the choice of when closing asks.
 const inTab = (target) => panes().some((p) => p.pane === target.pane);
+
+// Herdr of the Storm: pins a Claude answer to the hots-pins panel. With a selection, the
+// answer holding it; terminal.copy puts the selection in the clipboard for the picker to read.
+// #agent-guidance: always update in sync with mods/hots-pins/main.js (openPicker)
+const pinRow = (term) => ({ label: "Pin answer", icon: "pin", act: () => {
+  if (term.selection) run("terminal.copy");
+  openOverlay({ mod: "hots-pins", kind: "dialog", width: 560, height: 460, props: { view: "pick", terminal: term.address, selected: Boolean(term.selection) } });
+} });
+
+// A hero card's right-click menu (hots-sidebar's hero-card.js opens it with props `card`).
+// #agent-guidance: always update in sync with mods/hots-sidebar/views/hero-card.js (HEROES_KEY, MVP)
+const HEROES_KEY = "hots-sidebar.heroes", MVP = "hots-sidebar.spotlight";
+function cardRows(target) {
+  const term = terminals().find((t) => t.address === target.terminal), address = target.terminal;
+  const mvp = Boolean(shared(MVP)?.[address]);
+  return [
+    { label: mvp ? "Remove MVP" : "MVP this tab", icon: "mods/hots-pane/sparkles.svg", act: () => {
+      const all = { ...(shared(MVP) ?? {}) };
+      if (mvp) delete all[address]; else all[address] = true;
+      setShared(MVP, all);
+    } },
+    ...(inTab(target) ? [{ label: "Rename", icon: "square-pen", act: () => run("pane.rename", { pane: target.pane }), keys: shortcut(["pane.rename"]) }] : []),
+    ...(term ? [pinRow(term)] : []),
+    // "-<id>": hero-card.js picks another hero than <id> on its next render.
+    { label: "Reroll hero", icon: "mods/hots-pane/dices.svg", act: () => {
+      const heroes = shared(HEROES_KEY);
+      if (!heroes) return;
+      const cur = String(heroes[address] ?? "");
+      setShared(HEROES_KEY, { ...heroes, [address]: cur.startsWith("-") ? cur : `-${cur}` });
+    } },
+  ];
+}
+
 function menuRows(target) {
   const all = terminals(), term = all.find((t) => t.address === target.terminal);
   const parent = term?.parent && all.find((t) => t.address === term.parent);
   const pane = target.pane, tabbed = inTab(target);
   return [
-    // Herdr of the Storm: pins a Claude answer to the hots-pins panel. With a selection, the
-    // answer holding it; terminal.copy puts the selection in the clipboard for the picker to read.
-    // #agent-guidance: always update in sync with mods/hots-pins/main.js (openPicker)
-    ...(term ? [{ label: "Pin answer", icon: "pin", act: () => {
-      if (term.selection) run("terminal.copy");
-      openOverlay({ mod: "hots-pins", kind: "dialog", width: 560, height: 460, props: { view: "pick", terminal: term.address, selected: Boolean(term.selection) } });
-    } }] : []),
+    ...(term ? [pinRow(term)] : []),
     { label: "Rename", icon: "square-pen", inTab: true, act: () => run("pane.rename", { pane }), keys: shortcut(["pane.rename"]) },
     { label: "Split right", icon: "panel-right", inTab: true, act: () => run("pane.split", { direction: "right", pane }), keys: shortcut(["pane.split:right"]) },
     { label: "Split down", icon: "panel-bottom", inTab: true, act: () => run("pane.split", { direction: "down", pane }), keys: shortcut(["pane.split:down"]) },
@@ -91,6 +118,7 @@ export default class Pane extends View {
   }
 
   render(cx) {
+    if (props()?.card) return menuView(this, cardRows(props().target), null);
     if (props()?.target) return menuView(this, menuRows(props().target), inTab(props().target) ? "pane" : null);
     const t = theme();
     const p = this.me();

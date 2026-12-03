@@ -21,7 +21,7 @@ import { findNode } from "./find-node.js";
 import { loadSettings } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
-import { heroCard } from "./hero-card.js";
+import { heroCard, pinCard } from "./hero-card.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
@@ -660,6 +660,7 @@ export class Agents {
       t,
       id: `ag-${a.address}`,
       address: a.address,
+      pane: a.pane,
       name,
       sub: [view.nested ? null : a.space_name, machine].filter(Boolean).join(" · "),
       right,
@@ -667,7 +668,7 @@ export class Agents {
       status: a.status,
       focused: a.focused,
       dim: a.status === "idle" && !a.focused,
-      line: prog && prog !== name ? div().truncate().text_size(TEXT.badge).text_color(t.dim).child(prog) : null,
+      line: prog && prog !== name ? div().truncate().text_size(TEXT.caption).text_color(t.dim).child(prog) : null,
       onClick: () => run("pane.focus", { pane: a.pane }),
       onHover: (on, cx) => {
         if (on) this.hovered = a.address;
@@ -702,17 +703,25 @@ export class Agents {
         t,
         id: `tab-${tab.id}`,
         address: l.terminal,
-        name,
+        pane: l.pane,
+        name: l.name || name,
         focused: lit,
         dim: !lit,
         line: h_flex().gap(5).items_center().min_w(0)
           .when(Boolean(pic), (el) => el.child(icon(l?.program, 12, t.dim) ?? div()))
-          .child(div().truncate().text_size(TEXT.badge).text_color(t.dim).child(prog ?? "")),
+          .child(div().truncate().text_size(TEXT.caption).text_color(t.dim).child(prog ?? "")),
         onClick: () => {
           run("space.select", { id: w.id });
           run("tab.select", { id: tab.id });
         },
       });
+    const select = () => {
+      run("space.select", { id: w.id });
+      run("tab.select", { id: tab.id });
+    };
+    // Herdr of the Storm: a pinned answer's tab (hots-pins) is a card too.
+    if (mods.some((p) => p.mod === "hots-pins"))
+      return pinCard({ t, id: `tab-${tab.id}`, name, focused: lit, onClick: select });
     return h_flex()
       .id(`tab-${tab.id}`)
       .px(8)
@@ -761,9 +770,10 @@ export class Agents {
   // What a row is called: its tab's title, as Herdr's tab bar shows it, or with
   // `agent_name: "title"` the terminal's live title, what the agent says it's doing.
   // Either falls back to the other. The icon says which agent it is.
+  // Herdr of the Storm: a pane name given by Rename (the card menu, `pane.rename`) wins over both.
   rowName(a, label) {
     const tab = a.tab_name || label;
-    return this.nameBy === "title" ? clean(a.title) || tab : tab;
+    return a.pane_name || (this.nameBy === "title" ? clean(a.title) || tab : tab);
   }
 
   // The row's name, then quietly its space; nested under its space's row, its program.

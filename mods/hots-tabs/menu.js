@@ -23,7 +23,7 @@ export function shortcut(actions) {
 export const PAD = 5, ROW = 31, SEP_M = 4, SEP_H = 1, HEAD_PT = 3, HEAD_PB = 2, HEAD_FONT = 11, HEAD_LINE = 14;
 export const LINE = SEP_M + SEP_H + SEP_M, HEAD = LINE + HEAD_PT + HEAD_LINE + HEAD_PB;
 
-// Rows are { label, icon, act, keys?, sep? }. The three choices for `kind` ("tab" or "pane") follow
+// Rows are { label, icon (a workspace-chrome icon name, or a path with "/"), act, keys?, sep? }. The three choices for `kind` ("tab" or "pane") follow
 // under "Ask before closing a tab/pane", a check where the commands carry their icon; with kind null
 // (a menu that closes nothing) they stay out.
 // ↑/↓ move, Enter runs, Esc closes. `view.at` is the highlighted row, `view.handle` the menu's focus.
@@ -50,7 +50,7 @@ export function menuView(view, rows, kind) {
         .on_click(() => choose(i))
         .child(it.mode
           ? div().size(14).flex_none().when(it.mode === mode, el => el.child(svg("mods/workspace-chrome/check.svg").size(14).text_color(t.accent)))
-          : svg(`mods/workspace-chrome/${it.icon}.svg`).size(14).flex_none().text_color(t.muted))
+          : svg(it.icon.includes("/") ? it.icon : `mods/workspace-chrome/${it.icon}.svg`).size(14).flex_none().text_color(t.muted))
         .child(div().flex_1().child(it.label))
         .child(div().text_size(11).text_color(t.dim).child(it.keys ?? "")))));
 }

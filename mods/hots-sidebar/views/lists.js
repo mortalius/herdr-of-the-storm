@@ -6,7 +6,7 @@ import { focused, theme, setAgentOrder, panes } from "herdr";
 import { Spaces } from "./spaces.js";
 import { Agents } from "./agents.js";
 import { TEXT, Badge, Rail } from "./ui.js";
-import { CARD_MID } from "./hero-card.js";
+import { CARD_MID, PIN_MID } from "./hero-card.js";
 
 const TABS = ["spaces", "agents"];
 
@@ -96,8 +96,10 @@ export class Lists {
         const [row, ...subs] = x.a
           ? this.agents.agentWithSubs(x.a, i, nested, t)
           : [this.agents.tabRow(w, x.tab, x.tab.id === shownTab, t, view)];
-        const card = x.a || (view.panesByTab?.get(x.tab.id) ?? panes().filter((p) => p.tab === x.tab.id)).some((p) => p.terminal);
-        return [nest([...before, last ? "└" : "├"], row, card ? CARD_MID : undefined), ...subs.map((s) => nest([...before, last ? "" : "│"], s))];
+        const tabPanes = x.a ? [] : view.panesByTab?.get(x.tab.id) ?? panes().filter((p) => p.tab === x.tab.id);
+        // #agent-guidance: always update in sync with agents.js (tabRow: which tabs are a hero card or a pin card)
+        const mid = x.a || tabPanes.some((p) => p.terminal) ? CARD_MID : tabPanes.some((p) => p.mod === "hots-pins") ? PIN_MID : undefined;
+        return [nest([...before, last ? "└" : "├"], row, mid), ...subs.map((s) => nest([...before, last ? "" : "│"], s))];
       });
     };
     // One row lit: a space whose focused agent or tab shows beneath it leaves it to that row.

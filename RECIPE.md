@@ -32,13 +32,15 @@ Left to right:
     `244k/1M`), tokens in and out, cache hit and cost. Right: `Ctrl+Shift+P commands`.
 
 **Hero card** (one per terminal, 2px vertical margin, radius 8): a 44px portrait (41px image, radius 6,
-1.5px border, a 10px status dot at its corner), then three lines:
+1.5px border, a 10px status dot at its corner) with the hero's name under it in gold `#d4ad5c`, bold, 8.5px,
+then three lines:
 
-1. the terminal's name (the agent's session title, e.g. `AP-aws-mcp`), the status chip
+1. the terminal's name (the agent's session title, e.g. `AP-aws-mcp`), and at the right the status chip
    (`WORKING` / `NEEDS YOU` / `DONE` / `IDLE`, 16px high, 9.5px bold, in the status color on a tint of it);
-2. the hero's name in gold `#d4ad5c`, bold, then the model (`Opus 5.5`) dim;
-3. the context: percent bold (yellow over 350k tokens, red over 500k), `ctx`, `244k/1M`, `· $33.08` dim;
-   the last activity time at the right. A terminal without a Claude session shows its program instead.
+2. the model (`Opus 5.5`) dim, 11px;
+3. `7m • $33.08 • 244k/1M` (last activity, cost, tokens, small round dots between), 11px, and at the right edge
+   the context percent, bold, 12px: yellow from 35%, red and pulsing from 50%. A terminal without a Claude session shows the
+   time and its program instead.
 
 A gradient from the portrait's side fills the card in the status color (gold when there is none).
 
@@ -53,19 +55,27 @@ A gradient from the portrait's side fills the card in the status color (gold whe
 - **Heroes**: a terminal gets a random hero the first time it shows and keeps it (by its address, in the
   sidebar mod's localStorage): through restarts and a resumed session. Live terminals don't share a hero
   while free heroes remain (92 heroes).
+- **Right-click a card**: **MVP this tab** (the card turns gold: a bright 2px frame, gold light across it, an
+  `MVP` badge on the portrait, thicker edge sweeps, never dimmed; **Remove MVP** undoes it), **Rename** (the pane's name, shown on the card instead of the terminal's
+  title), **Pin answer**, **Reroll hero** (another random hero for that terminal).
 - **Right-click a space**: its menu starts with **New Terminal** and **New Claude Code** (a new tab in that
   space, in its folder), then Herdr's own items.
 - **Pins**: right-click a Claude Code terminal → **Pin answer**. With text selected, the answer holding it is
   pinned at once; otherwise a dialog lists the session's last 40 answers (↑/↓, Enter). The Pins tab lists them
-  newest first (title, `session · space · age`, × on hover); a click opens a window with the answer as
-  Markdown, its prompt, **Copy** and **Go to session**.
+  newest first as cards (raised, framed, a gold bar on the left; title, `session · space · age`, × on hover); a click opens a window with the answer as
+  Markdown, its prompt, **Copy**, **Go to session** and **Open in a tab**: the pin becomes a tab of the space in
+  front, with a pin icon in the tab bar and, under its space in the left sidebar, a card among the hero cards
+  (gold bar and pin, the title, "Pinned answer"; a violet frame when shown);
+  clicking the pin in the list again brings that tab to the front. **Aa** picks the pin view's font (any
+  installed one, or Herdr's) and size, remembered for every pin; by default Segoe UI 13 where it is installed
+  (Windows), else Herdr's own font.
 - **Notes**: one free-text note per space, shared by every tab, terminal and agent in it. The Notes tab shows
   the shown space's note and its name; it saves a second after typing stops, on blur and on a switch.
   Escape gives the keyboard back to the terminal.
 - **Pins / Notes buttons**: a click shows the right sidebar on that tab; a click on the lit one hides it.
   `ctrl-shift-i` toggles the right sidebar.
-- **Mouse back / forward**: the side buttons go to the terminal focused before and forward again, across tabs
-  and spaces (up to 50 steps). Commands: `hots-tabs.focus-back`, `hots-tabs.focus-forward`.
+- **Mouse back / forward**: the side buttons go to the terminal or tab (a pin's, a file's) focused before and
+  forward again, across tabs and spaces (up to 50 steps). Commands: `hots-tabs.focus-back`, `hots-tabs.focus-forward`.
 - **Keys** (`keys.json`, section `layout:Herdr-of-the-Storm`): `cmd-w` / `ctrl-shift-w` close the tab,
   `cmd-shift-w` / `ctrl-shift-x` close the pane, `ctrl-shift-i` the right sidebar.
 
@@ -133,8 +143,10 @@ Art: hero portraits from heroesofthestorm.fandom.com/wiki/Hero (61×61 PNG); the
 - The left sidebar shows each terminal as a hero card with a portrait and a gold hero name, under its space.
 - A working Claude Code agent's card has a blue `WORKING` chip and a light running along its edges; the focused
   card has a violet frame.
-- With the wrapper installed, a card's third line shows `NN% ctx used/size · $cost` and the status bar the limits.
+- With the wrapper installed, a card's third line shows `time • $cost • used/size` with `NN%` at the right, and the status bar the limits.
+- Right-click a card: **MVP this tab** turns it gold with an `MVP` badge, **Reroll hero** changes its portrait.
 - Right-click a space: **New Terminal** opens a shell tab in it.
 - **Notes** shows the same note in every tab of a space and another note in another space; it survives a restart.
-- Right-click a Claude Code terminal → **Pin answer** adds a row to **Pins**; clicking it opens the answer.
-- The mouse's back button returns to the terminal focused before.
+- Right-click a Claude Code terminal → **Pin answer** adds a row to **Pins**; clicking it opens the answer;
+  **Open in a tab** turns it into a tab with a pin icon.
+- The mouse's back button returns to the terminal focused before, and to a pin's tab as well.
