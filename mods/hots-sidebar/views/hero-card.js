@@ -9,6 +9,7 @@ import { div, image, svg, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { shared, setShared, terminals, openOverlay } from "herdr";
 import { TEXT } from "./ui.js";
+import { stickyNote, NOTES } from "./sticky.js";
 
 // {"<machine>/<terminal>": {used, size, model, cost}}: the Claude Code session in each terminal.
 export const CARDS = "claude-cards";
@@ -43,6 +44,7 @@ const GOLD = "#d4ad5c";
 const GOLD_BRIGHT = "#f2c96b"; // an MVP card's frame, badge and hero name
 const BLUE = "#4f9dff";
 const FOCUS = "#b98cff"; // the shown card: arcane violet, none of the status colors // working: fixed, the theme's `working` (gold in atom-one-dark) reads like done
+const FOCUS_HOT = "#d4b2ff"; // the shown card's frame: FOCUS lifted, so it reads at a glance
 
 // The picks live in shared, not localStorage (that is per mod and props), so the card menu in hots-pane can reroll
 // a hero: it writes "-<id>", and the next render picks another hero than <id>.
@@ -103,17 +105,51 @@ function sweep(color, edge, period, reverse, h = 1.5) {
     .child(half(color + "00", color)).child(half(color, color + "00"));
 }
 
+// The shown card's light: violet across the whole card, breathing slowly. pinCard has it too.
+const focusGlow = (el) => el.child(fill(FOCUS + "5c", FOCUS + "1c"))
+  .child(div().absolute().top(0).left(0).size_full().bg(FOCUS + "26")
+    .loop("opacity", { from: 0.15, to: 1, period: 2600, easing: "ease-in-out" }));
+// The edge of a lit plate: a thin inner frame and a highlight along the top.
+const rim = (color) => [
+  div().absolute().top(1).left(1).right(1).bottom(1).rounded(6).border_1().border_color(color),
+  div().absolute().top(0).left(10).right(10).h(1).bg("#ffffff59"),
+];
+// An MVP's sheen: a band of light crossing the card; it starts far off the left edge, so the passes are spaced.
+function sheen() {
+  const w = 70, light = "#fff3c8";
+  const half = (a, b) => div().relative().w(w / 2).h_full().child(fill(a, b));
+  return h_flex().absolute().top(0).bottom(0).left(-w).w(w)
+    .loop("left", { from: -w - 160, to: 340, period: 4600, easing: "ease-in-out" })
+    .child(half(light + "00", light + "45")).child(half(light + "45", light + "00"));
+}
+
 const human = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
 
 // The status as a text chip in its color; a terminal without an agent has none.
 const CHIP = { working: "WORKING", blocked: "NEEDS YOU", done: "DONE", idle: "IDLE" };
+// The status as a plate in the game's style: a vertical gradient of the status color under a bright frame,
+// a highlight along its top edge and a glyph: working spins, needs-you pulses (the whole plate glows with
+// it), done is a check, idle a hollow ring on a dim plate.
 function chip(status, t) {
   const label = CHIP[status];
   if (!label) return null;
-  const c = status === "idle" ? (t.idle ?? t.dim) : tone(status, t) ?? t.dim;
-  return div().flex_none().h(16).px(5).rounded(4).flex().items_center().border_1()
-    .border_color(c + (status === "idle" ? "40" : "70")).bg(c + (status === "idle" ? "12" : "24"))
-    .text_size(9.5).font_bold().text_color(c).child(label);
+  const idle = status === "idle";
+  const c = idle ? (t.idle ?? t.dim) : tone(status, t) ?? t.dim;
+  const glyph = status === "working"
+    ? svg("mods/workspace-chrome/spinner.svg").size(10).flex_none().text_color(c).spin(900)
+    : status === "done"
+      ? svg("mods/workspace-chrome/check.svg").size(10).flex_none().text_color(c)
+      : status === "blocked"
+        ? div().size(6).flex_none().rounded_full().bg(c).loop("opacity", { from: 0.3, to: 1, period: 700 })
+        : div().size(6).flex_none().rounded_full().border(1.5).border_color(c);
+  return h_flex().flex_none().relative().overflow_hidden().h(20).pl(6).pr(7).gap(5).items_center().rounded(5)
+    .border_1().border_color(c + (idle ? "50" : "c0")).bg(t.background)
+    .child(fill(c + (idle ? "26" : "4a"), c + (idle ? "0a" : "16"), 180))
+    .when(status === "blocked", (el) => el.child(div().absolute().top(0).left(0).size_full().bg(c + "30")
+      .loop("opacity", { from: 0, to: 1, period: 1400 })))
+    .child(div().absolute().top(0).left(2).right(2).h(1).bg("#ffffff" + (idle ? "14" : "33")))
+    .child(glyph)
+    .child(div().text_size(10.5).font_bold().text_color(c).child(label));
 }
 
 // Parts of a line with small dots between them; empty parts are skipped.
@@ -147,8 +183,8 @@ export function heroCard(o) {
   // MVP (the card menu's toggle): gold whatever the status - a 2px bright frame, gold light across the whole card,
   // an MVP badge on the portrait - and never dimmed. The status keeps its chip, dot and sweep.
   const mvp = Boolean(shared(MVP)?.[o.address]);
-  // Quiet text one step brighter on an MVP card: the gold light behind it would swallow t.dim.
-  const quietest = mvp ? t.muted : t.dim;
+  // Quiet text one step brighter on a lit card: the gold or violet light behind it would swallow t.dim.
+  const quietest = mvp || o.focused ? t.muted : t.dim;
   // Third line: time, cost and tokens on the left, the context percent at the right edge.
   const time = o.time ? quiet(o.time, quietest) : null;
   const third = stats
@@ -158,23 +194,25 @@ export function heroCard(o) {
   const status = chip(o.status, t);
   const dim = o.dim && !mvp;
   const portrait = div().relative().size(44).flex_none().rounded(6).border(mvp ? 2 : 1.5).bg("#0b0d12")
-    .border_color(o.focused ? FOCUS : mvp ? GOLD_BRIGHT : c ?? GOLD + "80")
+    .border_color(o.focused ? FOCUS_HOT : mvp ? GOLD_BRIGHT : c ?? GOLD + "80")
     .child(image(`mods/hots-sidebar/heroes/${heroId}.png`).size(mvp ? 40 : 41).rounded(5).when(dim, (el) => el.opacity(0.7)))
     .when(Boolean(c), (el) => el.child(div().absolute().right(-2).bottom(-2).size(10).rounded_full().border(1.5).border_color(t.chrome).bg(c)
       .when(o.status !== "done", (g) => g.loop("opacity", { from: 0.35, to: 1, period: o.status === "blocked" ? 700 : 1400 }))))
     .when(mvp, (el) => el.child(div().absolute().left(-3).top(-3).h(11).px(3).rounded(3).flex().items_center()
       .bg(GOLD_BRIGHT).text_size(7.5).font_bold().text_color("#1a1306").child("MVP")));
-  // The shown card: a thicker violet frame and violet light from the portrait's side.
+  // The shown card: a bright violet frame over violet light that breathes; an MVP's gold stays under the frame.
   const card = div().id(o.id).relative().overflow_hidden().flex_none().my(2).rounded(8).cursor_pointer()
-    .when(o.focused, (el) => el.border(2).border_color(FOCUS).bg(t.selected))
+    .when(o.focused, (el) => el.border(2).border_color(FOCUS_HOT).bg(t.selected))
     .when(!o.focused && !mvp, (el) => el.border_1().border_color(c ? c + "70" : t.border).bg(t.background)
       .hover((s) => s.border_color(FOCUS + "90")))
     .when(!o.focused && mvp, (el) => el.border(2).border_color(GOLD_BRIGHT).bg(t.background)
       .hover((s) => s.border_color(FOCUS)))
-    // Warm light from the portrait's side, the status color when there is one; an MVP's reaches the far edge.
-    .child(mvp
-      ? fill(GOLD + "70", GOLD + "1c")
-      : fill(o.focused ? FOCUS + "30" : (c ?? GOLD) + (c ? "2a" : "14"), (o.focused ? FOCUS : c ?? GOLD) + "00"))
+    // Light from the portrait's side: an MVP's bright gold with a sheen, the shown card's violet (both reach the
+    // far edge), else the status color when there is one.
+    .when(mvp, (el) => el.child(fill(GOLD_BRIGHT + "8c", GOLD + "2e")).child(sheen()))
+    .when(!mvp && o.focused, focusGlow)
+    .when(!mvp && !o.focused, (el) => el.child(fill((c ?? GOLD) + (c ? "2a" : "14"), (c ?? GOLD) + "00")))
+    .when(mvp || o.focused, (el) => el.children(rim(mvp ? GOLD_BRIGHT + "8c" : FOCUS_HOT + "80")))
     .when(Boolean(c) || mvp, (el) => {
       const period = o.status === "blocked" ? 1800 : o.status === "working" ? 4200 : 5000;
       const color = c ?? GOLD_BRIGHT, h = mvp ? 2.5 : 1.5;
@@ -185,7 +223,7 @@ export function heroCard(o) {
       // The portrait with the hero's name under it.
       .child(v_flex().flex_none().w(54).gap(2).items_center()
         .child(portrait)
-        .child(div().w_full().truncate().text_center().text_size(8.5).font_bold().text_color(mvp ? GOLD_BRIGHT : GOLD).child(heroName)))
+        .child(div().w_full().truncate().text_center().text_size(8.5).font_bold().text_color(mvp || o.focused ? GOLD_BRIGHT : GOLD).child(heroName)))
       .child(v_flex().flex_1().min_w(0).justify_between()
         .child(h_flex().gap(6).items_center().min_w(0)
           .child(div().flex_1().min_w(0).truncate().text_size(TEXT.body).font_medium().text_color(dim ? t.muted : t.foreground).child(o.name))
@@ -195,26 +233,36 @@ export function heroCard(o) {
         .child(h_flex().gap(6).items_center().min_w(0)
           .child(div().flex_1().min_w(0).child(third || div()))
           .when(Boolean(stats), (r) => r.child(percent(stats, t))))));
-  if (o.onClick) card.on_click(o.onClick);
+  // The card menu is hots-pane's terminal menu with props `card`: MVP this tab, Rename, Pin answer,
+  // Sticky note… (and Remove note), Reroll hero; sized to its rows (hots-pane menu.js: PAD 5, ROW 31).
+  // #agent-guidance: always update in sync with mods/hots-pane/main.js (cardRows)
+  const menu = (_e, cx) => {
+    cx.stop_propagation();
+    const rows = 5 + (shared(NOTES)?.[o.address] ? 1 : 0);
+    openOverlay({ mod: "hots-pane", kind: "popup", width: 210, height: 2 * 5 + rows * 31 + 4,
+      props: { tab: "pane", target: { pane: o.pane, terminal: o.address }, card: true } });
+  };
+  const wire = (el) => {
+    if (o.onClick) el.on_click(o.onClick);
+    if (o.pane) el.on_mouse_down("right", menu);
+    return el;
+  };
+  wire(card);
   if (o.onHover) card.on_hover(o.onHover);
-  // The card menu is hots-pane's terminal menu with props `card`: MVP this tab, Rename, Pin answer, Reroll hero.
-  if (o.pane)
-    card.on_mouse_down("right", (_e, cx) => {
-      cx.stop_propagation();
-      openOverlay({ mod: "hots-pane", kind: "popup", width: 210, height: 140,
-        props: { tab: "pane", target: { pane: o.pane, terminal: o.address }, card: true } });
-    });
-  return card;
+  // A sticky note hangs over the card's left edge: the card clips (its light and sweeps), so the note
+  // sits beside it in an unclipped wrapper, and passes clicks to the card's own actions.
+  const note = stickyNote(o.address);
+  return note ? v_flex().relative().flex_none().child(card).child(wire(note)) : card;
 }
 
 // A pinned answer's tab (hots-pins with props {tab: true}): a card like the Pins panel's, so it holds its
-// own among the hero cards. Frame and fill follow the hero cards: violet when shown, else a faint gold.
+// own among the hero cards. Frame and fill follow the hero cards: lit violet when shown, else a faint gold.
 // #agent-guidance: always update in sync with mods/hots-pins/main.js (renderPanel: the Pins panel's card)
 export function pinCard(o) {
   const { t } = o;
   // #agent-guidance: always update in sync with PIN_MID (the card's height and margin)
-  return h_flex().id(o.id).relative().flex_none().my(2).h(44).pl(14).pr(10).gap(9).items_center().rounded(8).cursor_pointer()
-    .when(o.focused, (el) => el.border(2).border_color(FOCUS).bg(t.selected))
+  return h_flex().id(o.id).relative().overflow_hidden().flex_none().my(2).h(44).pl(14).pr(10).gap(9).items_center().rounded(8).cursor_pointer()
+    .when(o.focused, (el) => focusGlow(el.border(2).border_color(FOCUS_HOT).bg(t.selected)).children(rim(FOCUS_HOT + "80")))
     .when(!o.focused, (el) => el.border_1().border_color(GOLD + "55").bg(t.raised).hover((s) => s.border_color(FOCUS + "90")))
     .child(div().absolute().left(5).top(9).bottom(9).w(3).rounded(2).bg(o.focused ? GOLD : GOLD + "99"))
     .child(svg("mods/workspace-chrome/pin.svg").size(15).flex_none().text_color(GOLD))

@@ -2,11 +2,20 @@
 // each space's tabs and agents under it, and Agents. With `combined: false` in the settings: the
 // two lists one above the other, as two blocks of this mod would draw them.
 import { v_flex, h_flex } from "gpui-base";
-import { focused, theme, setAgentOrder, panes } from "herdr";
+import { focused, theme, setAgentOrder, panes, openOverlay } from "herdr";
 import { Spaces } from "./spaces.js";
 import { Agents } from "./agents.js";
 import { TEXT, Badge, Rail } from "./ui.js";
 import { CARD_MID, PIN_MID } from "./hero-card.js";
+import { watchPins } from "./closed-pins.js";
+
+// Herdr of the Storm: a right click on the list's empty space lists what was closed (hots-reopen's menu);
+// rows with their own menu (a space, a hero card) stop the click. As tall as its rows: a header, MENU_ROWS rows.
+// #agent-guidance: always update in sync with mods/hots-reopen/main.js (MENU_ROWS, renderMenu: row heights)
+function closedMenu(_e, cx) {
+  cx.stop_propagation();
+  openOverlay({ mod: "hots-reopen", kind: "popup", width: 280, height: 2 * 5 + 26 + 6 * 36, props: { view: "menu" } });
+}
 
 const TABS = ["spaces", "agents"];
 
@@ -28,6 +37,7 @@ export class Lists {
 
   render() {
     const t = theme();
+    watchPins();
     const collapsed = this.spaces.collapsed();
     const root = v_flex()
       .id("hots-sidebar-lists")
@@ -35,6 +45,7 @@ export class Lists {
       .min_h(0)
       .bg(t.chrome)
       .text_size(TEXT.body)
+      .on_mouse_down("right", closedMenu)
       .on_size_change((size, cx) => this.spaces.resized(size, cx));
     this.spaces.under = null;
     this.spaces.quiet = null;

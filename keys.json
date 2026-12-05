@@ -4,6 +4,9 @@
     "cmd-shift-w": "hots-tabs.close-pane",
     "ctrl-shift-w": "hots-tabs.close",
     "ctrl-shift-x": "hots-tabs.close-pane",
-    "ctrl-shift-i": "layout.toggle:right"
+    "ctrl-shift-i": "layout.toggle:right",
+    "ctrl-shift-t": "mod.open:hots-reopen",
+    "cmd-shift-t": "mod.open:hots-reopen",
+    "alt-shift-t": "tab.new"
   }
 }

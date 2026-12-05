@@ -13,6 +13,7 @@ import { panes, terminals, props, run, theme, settings, home, layout, openOverla
 import { closePane, givenName, fallbackName } from "./close.js";
 import { menuView, shortcut } from "./menu.js";
 import { folder, paneId, paneFrame } from "./header-text.js";
+import { initSticky, stickyView, noteOf, unstick } from "./sticky.js";
 
 function icon(p, size, color) {
   if (!p?.icon) return null;
@@ -33,8 +34,8 @@ const pinRow = (term) => ({ label: "Pin answer", icon: "pin", act: () => {
   openOverlay({ mod: "hots-pins", kind: "dialog", width: 560, height: 460, props: { view: "pick", terminal: term.address, selected: Boolean(term.selection) } });
 } });
 
-// A hero card's right-click menu (hots-sidebar's hero-card.js opens it with props `card`).
-// #agent-guidance: always update in sync with mods/hots-sidebar/views/hero-card.js (HEROES_KEY, MVP)
+// A hero card's right-click menu (hots-sidebar's hero-card.js opens it with props `card`, sized to these rows).
+// #agent-guidance: always update in sync with mods/hots-sidebar/views/hero-card.js (HEROES_KEY, MVP, the menu's row count)
 const HEROES_KEY = "hots-sidebar.heroes", MVP = "hots-sidebar.spotlight";
 function cardRows(target) {
   const term = terminals().find((t) => t.address === target.terminal), address = target.terminal;
@@ -47,6 +48,9 @@ function cardRows(target) {
     } },
     ...(inTab(target) ? [{ label: "Rename", icon: "square-pen", act: () => run("pane.rename", { pane: target.pane }), keys: shortcut(["pane.rename"]) }] : []),
     ...(term ? [pinRow(term)] : []),
+    { label: "Sticky note…", icon: "mods/hots-pane/sticky-note.svg", act: () =>
+      openOverlay({ mod: "hots-pane", kind: "popup", width: 300, height: noteOf(address) ? 232 : 196, props: { sticky: address } }) },
+    ...(noteOf(address) ? [{ label: "Remove note", icon: "x", act: () => unstick(address) }] : []),
     // "-<id>": hero-card.js picks another hero than <id> on its next render.
     { label: "Reroll hero", icon: "mods/hots-pane/dices.svg", act: () => {
       const heroes = shared(HEROES_KEY);
@@ -79,6 +83,8 @@ export default class Pane extends View {
   init(_props, cx) {
     this.hovered = false;
     this.copied = false;
+    // A hero card's sticky note popup: props { sticky: <terminal address> }.
+    if (props()?.sticky) return initSticky(this);
     // The terminal's right-click menu: props { tab: "pane", target: { pane, terminal }, overlay }.
     if (props()?.target) {
       this.at = 0;
@@ -118,6 +124,7 @@ export default class Pane extends View {
   }
 
   render(cx) {
+    if (props()?.sticky) return stickyView(this);
     if (props()?.card) return menuView(this, cardRows(props().target), null);
     if (props()?.target) return menuView(this, menuRows(props().target), inTab(props().target) ? "pane" : null);
     const t = theme();

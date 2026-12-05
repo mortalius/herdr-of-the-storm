@@ -980,7 +980,11 @@ export class Spaces {
       .when((this.renderFrame?.sort ?? spaceSortOf()).id === "manual" && this.pressed === w.id && this.over !== w.id, (el) =>
         el.opacity(0.5),
       )
-      .on_mouse_down("right", () => this.menu(w))
+      .on_mouse_down("right", (_e, cx) => {
+        // Not the list's own menu of closed tabs as well (lists.js closedMenu).
+        cx.stop_propagation();
+        this.menu(w);
+      })
       .child(this.rowTitle(w, g, tree, t))
       .when(hasPRLine, (el) => el.child(this.prLine(w, t, Boolean(tree))));
     if (this.pressed !== null && this.over === w.id && this.pressed !== w.id)
