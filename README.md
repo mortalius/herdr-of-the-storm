@@ -7,7 +7,7 @@ between the terminals you used.
 
 ![Herdr of the Storm](preview.png)
 
-What it looks like and how it behaves: [RECIPE.md](RECIPE.md). Built on Herdr App 0.1.18.
+What it looks like and how it behaves: [RECIPE.md](RECIPE.md). Built on Herdr App 0.1.20.
 
 ## Install
 

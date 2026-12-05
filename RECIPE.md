@@ -152,7 +152,7 @@ Art: hero portraits from heroesofthestorm.fandom.com/wiki/Hero (61×61 PNG); the
 - Mouse history lives in memory: empty after a restart. Heroes are kept per terminal address; a list over 400
   entries is trimmed to live terminals.
 - Notes of closed spaces stay as files. Pins and notes live in the app home, outside the mods.
-- Built and checked on Herdr App 0.1.18.
+- Built and checked on Herdr App 0.1.20; `hots-files` and `hots-preview` are clones of Herdr 0.1.18's mods.
 
 ## Done when
 
