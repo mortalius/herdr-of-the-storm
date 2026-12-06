@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "Tabs",
+  "palette": [
+    { "title": "Focus mode", "command": "hots-tabs.focus-mode", "words": "fullscreen full screen zen f11 distraction" }
+  ]
+}
