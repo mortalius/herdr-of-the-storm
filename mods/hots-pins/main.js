@@ -6,6 +6,7 @@
 // - "font": the popup of the view's Aa button, the pin view's font and size (shared FONT, kept in shared.json).
 // - "view": one pin rendered as Markdown, props {id}: a window, or with props {tab: true} a tab's only
 //   pane (the window's "Open in a tab"), which the tab bar and the sidebar list as they list a file's tab.
+// - "card": the right-click menu of a pin tab's card in the left sidebar, props {tab, pin}: Close tab, Remove pin.
 // The terminal menu is hots-pane (a clone of hots-pane), the layout root's `terminal_menu`.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, TextView, InputState, Input } from "gpui-base";
@@ -52,6 +53,21 @@ const tabOf = (id) => {
   return pane && panes().some((p) => p.pane === pane) ? pane : null;
 };
 
+// A pin tab's name: its title, cut to 40 characters. The card menu finds an unrecorded tab's pin by it.
+const tabTitle = (title) => (title.length > 40 ? `${title.slice(0, 39)}…` : title);
+
+// Removing a pin closes its tab too, which would only say the pin is gone. The tab leaves TABS first, so the
+// sidebar does not offer it to hots-reopen (closed-pins.js).
+// #agent-guidance: always update in sync with mods/hots-sidebar/views/closed-pins.js (watchPins)
+async function unpin(id) {
+  const pane = tabOf(id), tab = pane && panes().find((p) => p.pane === pane)?.tab;
+  await removePin(id);
+  const tabs = { ...(shared(TABS) ?? {}) };
+  if (id in tabs) { delete tabs[id]; setShared(TABS, tabs); }
+  if (tab) run("tab.close", { id: tab });
+}
+const unpinOrSay = (id) => unpin(id).catch((e) => notify({ title: "Could not remove the pin", body: String(e), level: "error" }));
+
 export function openPin(id) {
   const pane = tabOf(id);
   if (pane) return run("pane.focus", { pane });
@@ -66,6 +82,7 @@ export default class AgentPins extends View {
     if (this.view === "pick") return this.initPick(cx);
     if (this.view === "view") return this.initView(cx);
     if (this.view === "font") return this.initFont(cx);
+    if (this.view === "card") return this.initCardMenu(cx);
     this.pins = [];
     this.rev = null;
     this.hovered = null;
@@ -97,6 +114,7 @@ export default class AgentPins extends View {
     if (this.view === "pick") return this.renderPick();
     if (this.view === "view") return this.renderView();
     if (this.view === "font") return this.renderFont();
+    if (this.view === "card") return this.renderCardMenu();
     return this.renderPanel();
   }
 
@@ -119,7 +137,7 @@ export default class AgentPins extends View {
             .child([p.session, p.space && p.space !== p.session ? p.space : "", ago(p.created)].filter(Boolean).join(" · "))))
         .when(hovered, (el) => el.child(div().id(`unpin-${p.id}`).size(20).flex_none().rounded(5).flex().items_center().justify_center()
           .hover((s) => s.bg(t.selected)).on_mouse_down("left", stop)
-          .on_click((_e, cx) => { cx.stop_propagation(); removePin(p.id).catch((e) => notify({ title: "Could not remove the pin", body: String(e), level: "error" })); })
+          .on_click((_e, cx) => { cx.stop_propagation(); unpinOrSay(p.id); })
           .child(icon("x", 13, t.muted))));
     };
     return v_flex().size_full().min_h(0).bg(t.chrome).border_l(1).border_color(t.border).text_size(12.8)
@@ -132,6 +150,54 @@ export default class AgentPins extends View {
         : v_flex().p(16).gap(6).text_color(t.dim)
           .child(div().text_color(t.muted).child("No pins yet"))
           .child(div().text_size(12).child("Select part of a Claude answer in a session, right-click it and choose Pin answer. Without a selection you pick from the session's last answers.")));
+  }
+
+  // ---- the card menu: a right click on a pin tab's card in the left sidebar
+
+  // With no record in TABS (its pane id changed), the pin is the one whose title names the tab, and TABS gets it back.
+  initCardMenu(cx) {
+    const { pin, pane, name } = props();
+    this.at = 0;
+    this.pin = pin ?? null;
+    this.handle = cx.focus_handle();
+    this.handle.focus();
+    if (this.pin || !name) return;
+    cx.spawn(async (cx) => {
+      try {
+        const hit = (await listPins()).find((p) => tabTitle(p.title || "Pin") === name);
+        if (!hit) return;
+        this.pin = hit.id;
+        if (pane) setShared(TABS, { ...(shared(TABS) ?? {}), [hit.id]: pane });
+        cx.notify();
+      } catch {}
+    });
+  }
+
+  // Drawn as hots-pane's menu.js draws its menus (PAD 5, ROW 31). Closing the popup ends its async work, so
+  // Remove pin finishes first.
+  // #agent-guidance: always update in sync with mods/hots-sidebar/views/agents.js (tabRow: the popup's height) and mods/hots-pane/menu.js (menuView: the look)
+  renderCardMenu() {
+    const t = theme(), { tab } = props(), pin = this.pin, overlay = props().overlay;
+    const rows = [
+      { label: "Close tab", icon: "x", act: async () => run("tab.close", { id: tab }) },
+      // Until (unless) the pin is found the row stays, dim, so the popup keeps its size.
+      { label: "Remove pin", icon: "pin-off", off: !pin, act: () => pin && unpinOrSay(pin) },
+    ];
+    const choose = async (i) => { if (rows[i]?.off) return; await rows[i]?.act(); closeOverlay(overlay); };
+    return v_flex().id("card-menu").track_focus(this.handle).w_full().min_h(0).p(5).bg(t.popover).text_size(12.8)
+      .on_key_down((e, cx) => {
+        if (e.key === "escape") return closeOverlay(overlay);
+        if (e.key === "down") this.at = (this.at + 1) % rows.length;
+        else if (e.key === "up") this.at = (this.at + rows.length - 1) % rows.length;
+        else if (e.key === "enter") return choose(this.at);
+        else return;
+        cx.notify();
+      })
+      .children(rows.map((it, i) => h_flex().id(`cm-${i}`).h(31).px(8).gap(9).rounded(7).items_center().text_color(it.off ? t.dim : t.foreground)
+        .when(i === this.at && !it.off, (el) => el.bg(t.selected)).when(!it.off, (el) => el.hover((s) => s.bg(t.hover)))
+        .on_click(() => choose(i))
+        .child(icon(it.icon, 14, t.muted))
+        .child(div().flex_1().child(it.label))));
   }
 
   // ---- picker dialog
@@ -221,7 +287,7 @@ export default class AgentPins extends View {
     if (this.tabRequested) return;
     this.tabRequested = true;
     const overlay = props().overlay, before = new Set(panes().map((p) => p.pane)), space = focused()?.space;
-    const name = title.length > 40 ? `${title.slice(0, 39)}…` : title;
+    const name = tabTitle(title);
     run("tab.new", { name, mod: "hots-pins", props: { view: "view", id: this.id, tab: true }, ...(space ? { space } : {}) });
     const look = (tries, cx) => {
       const made = panes().find((p) => p.mod === "hots-pins" && !before.has(p.pane));

@@ -18,12 +18,13 @@ export function watchPins() {
     const space = p && sp.find((s) => s.tabs.some((c) => c.id === p.tab))?.id;
     if (p) seen.set(pane, { pin, name: p.name ?? p.title, space });
   }
-  const gone = [];
+  const gone = [], tabs = shared(PIN_TABS) ?? {};
   for (const [pane, info] of seen) {
     if (byPane.has(pane)) continue;
     seen.delete(pane);
     // A machine that goes away takes its spaces along: only a pane whose space is still there was closed.
-    if (info.space && sp.some((s) => s.id === info.space)) gone.push({ ...info, closed: Date.now() });
+    // A removed pin's tab is dropped from PIN_TABS before it closes (hots-pins' unpin): nothing to reopen.
+    if (tabs[info.pin] === pane && info.space && sp.some((s) => s.id === info.space)) gone.push({ ...info, closed: Date.now() });
   }
   // Setting shared re-renders every mod: not from inside a render.
   if (gone.length) Promise.resolve().then(() => setShared(CLOSED_PINS, [...(shared(CLOSED_PINS) ?? []), ...gone].slice(-KEEP)));

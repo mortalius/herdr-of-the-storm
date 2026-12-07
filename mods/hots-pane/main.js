@@ -37,16 +37,21 @@ const pinRow = (term) => ({ label: "Pin answer", icon: "pin", act: () => {
 // A hero card's right-click menu (hots-sidebar's hero-card.js opens it with props `card`, sized to these rows).
 // #agent-guidance: always update in sync with mods/hots-sidebar/views/hero-card.js (HEROES_KEY, MVP, the menu's row count)
 const HEROES_KEY = "hots-sidebar.heroes", MVP = "hots-sidebar.spotlight";
+// Two groups, a line between them (menuView's `sep`): the card's looks and its answer (MVP, Pin answer, Sticky
+// note, Reroll hero), then the pane itself (Rename, Close; Close as the pane header's ×, through closePane).
 function cardRows(target) {
   const term = terminals().find((t) => t.address === target.terminal), address = target.terminal;
   const mvp = Boolean(shared(MVP)?.[address]);
+  const pane = inTab(target) ? [
+    { label: "Rename", icon: "square-pen", sep: true, act: () => run("pane.rename", { pane: target.pane }), keys: shortcut(["pane.rename"]) },
+    { label: "Close", icon: "x", act: () => closePane(target.pane), keys: shortcut(["hots-tabs.close-pane", "pane.close"]) },
+  ] : [];
   return [
     { label: mvp ? "Remove MVP" : "MVP this tab", icon: "mods/hots-pane/sparkles.svg", act: () => {
       const all = { ...(shared(MVP) ?? {}) };
       if (mvp) delete all[address]; else all[address] = true;
       setShared(MVP, all);
     } },
-    ...(inTab(target) ? [{ label: "Rename", icon: "square-pen", act: () => run("pane.rename", { pane: target.pane }), keys: shortcut(["pane.rename"]) }] : []),
     ...(term ? [pinRow(term)] : []),
     { label: "Sticky note…", icon: "mods/hots-pane/sticky-note.svg", act: () =>
       openOverlay({ mod: "hots-pane", kind: "popup", width: 300, height: noteOf(address) ? 232 : 196, props: { sticky: address } }) },
@@ -58,6 +63,7 @@ function cardRows(target) {
       const cur = String(heroes[address] ?? "");
       setShared(HEROES_KEY, { ...heroes, [address]: cur.startsWith("-") ? cur : `-${cur}` });
     } },
+    ...pane,
   ];
 }
 

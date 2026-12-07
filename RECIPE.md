@@ -61,8 +61,9 @@ A gradient from the portrait's side fills the card in the status color (gold whe
   sidebar mod's localStorage): through restarts and a resumed session. Live terminals don't share a hero
   while free heroes remain (92 heroes).
 - **Right-click a card**: **MVP this tab** (the card turns gold: a bright 2px frame, bright gold light across it with a sheen crossing it, an
-  `MVP` badge on the portrait, thicker edge sweeps, never dimmed; **Remove MVP** undoes it), **Rename** (the pane's name, shown on the card instead of the terminal's
-  title), **Pin answer**, **Sticky note…**, **Reroll hero** (another random hero for that terminal).
+  `MVP` badge on the portrait, thicker edge sweeps, never dimmed; **Remove MVP** undoes it), **Pin answer**,
+  **Sticky note…**, **Reroll hero** (another random hero for that terminal); a line; **Rename** (the pane's name,
+  shown on the card instead of the terminal's title), **Close** (the pane, as its header's × does; a lone pane takes its tab).
 - **Sticky notes**: **Sticky note…** offers ready notes (RESEARCH, REVIEW, WAIT, TODO, IDEA, BUG, PROD, each its
   own color) or your own text up to 14 characters in one of seven colors. The note is slapped over the card's
   left side at a random tilt (3° to 9° either way): cartoon paper with a dark outline, a folded corner, a strip
@@ -73,10 +74,12 @@ A gradient from the portrait's side fills the card in the status color (gold whe
   space, in its folder), then Herdr's own items.
 - **Pins**: right-click a Claude Code terminal → **Pin answer**. With text selected, the answer holding it is
   pinned at once; otherwise a dialog lists the session's last 40 answers (↑/↓, Enter). The Pins tab lists them
-  newest first as cards (raised, framed, a gold bar on the left; title, `session · space · age`, × on hover); a click opens a window with the answer as
+  newest first as cards (raised, framed, a gold bar on the left; title, `session · space · age`, × on hover
+  removes the pin and closes its tab); a click opens a window with the answer as
   Markdown, its prompt, **Copy**, **Go to session** and **Open in a tab**: the pin becomes a tab of the space in
   front, with a pin icon in the tab bar and, under its space in the left sidebar, a card among the hero cards
-  (gold bar and pin, the title, "Pinned answer"; lit violet like a focused hero card when shown);
+  (gold bar and pin, the title, "Pinned answer"; lit violet like a focused hero card when shown; × on hover
+  closes the tab, a right click offers **Close tab** and **Remove pin**);
   clicking the pin in the list again brings that tab to the front. **Aa** picks the pin view's font (any
   installed one, or Herdr's) and size, remembered for every pin; by default Segoe UI 13 where it is installed
   (Windows), else Herdr's own font.

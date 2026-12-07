@@ -233,13 +233,14 @@ export function heroCard(o) {
         .child(h_flex().gap(6).items_center().min_w(0)
           .child(div().flex_1().min_w(0).child(third || div()))
           .when(Boolean(stats), (r) => r.child(percent(stats, t))))));
-  // The card menu is hots-pane's terminal menu with props `card`: MVP this tab, Rename, Pin answer,
-  // Sticky note… (and Remove note), Reroll hero; sized to its rows (hots-pane menu.js: PAD 5, ROW 31).
+  // The card menu is hots-pane's terminal menu with props `card`, in two groups: MVP this tab, Pin answer,
+  // Sticky note… (and Remove note), Reroll hero; a line; Rename, Close. Sized to its rows and the line
+  // (hots-pane menu.js: PAD 5, ROW 31, LINE 9 = SEP_M 4 + SEP_H 1 + SEP_M 4).
   // #agent-guidance: always update in sync with mods/hots-pane/main.js (cardRows)
   const menu = (_e, cx) => {
     cx.stop_propagation();
-    const rows = 5 + (shared(NOTES)?.[o.address] ? 1 : 0);
-    openOverlay({ mod: "hots-pane", kind: "popup", width: 210, height: 2 * 5 + rows * 31 + 4,
+    const rows = 6 + (shared(NOTES)?.[o.address] ? 1 : 0);
+    openOverlay({ mod: "hots-pane", kind: "popup", width: 210, height: 2 * 5 + rows * 31 + 9 + 4,
       props: { tab: "pane", target: { pane: o.pane, terminal: o.address }, card: true } });
   };
   const wire = (el) => {
@@ -257,9 +258,11 @@ export function heroCard(o) {
 
 // A pinned answer's tab (hots-pins with props {tab: true}): a card like the Pins panel's, so it holds its
 // own among the hero cards. Frame and fill follow the hero cards: lit violet when shown, else a faint gold.
-// #agent-guidance: always update in sync with mods/hots-pins/main.js (renderPanel: the Pins panel's card)
+// On hover a × closes the tab (o.onClose); a right click opens o.onMenu (hots-pins' card menu: Close tab, Remove pin).
+// #agent-guidance: always update in sync with mods/hots-pins/main.js (renderPanel: the Pins panel's card; renderCardMenu)
 export function pinCard(o) {
   const { t } = o;
+  const stop = (_e, cx) => cx.stop_propagation();
   // #agent-guidance: always update in sync with PIN_MID (the card's height and margin)
   return h_flex().id(o.id).relative().overflow_hidden().flex_none().my(2).h(44).pl(14).pr(10).gap(9).items_center().rounded(8).cursor_pointer()
     .when(o.focused, (el) => focusGlow(el.border(2).border_color(FOCUS_HOT).bg(t.selected)).children(rim(FOCUS_HOT + "80")))
@@ -269,5 +272,11 @@ export function pinCard(o) {
     .child(v_flex().flex_1().min_w(0).gap(1)
       .child(div().truncate().text_color(o.focused ? t.foreground : t.muted).child(o.name))
       .child(div().truncate().text_size(TEXT.caption).text_color(t.dim).child("Pinned answer")))
+    .when(Boolean(o.hovered && o.onClose), (el) => el.child(div().id(`${o.id}-close`).size(20).flex_none().rounded(5).flex().items_center().justify_center()
+      .hover((s) => s.bg(t.hover)).tooltip("Close tab").on_mouse_down("left", stop)
+      .on_click((_e, cx) => { cx.stop_propagation(); o.onClose(); })
+      .child(svg("mods/workspace-chrome/x.svg").size(13).flex_none().text_color(t.muted))))
+    .when(Boolean(o.onHover), (el) => el.on_hover(o.onHover))
+    .when(Boolean(o.onMenu), (el) => el.on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); o.onMenu(); }))
     .on_click(o.onClick);
 }

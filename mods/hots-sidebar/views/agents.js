@@ -16,6 +16,7 @@ import {
   setAgentOrder,
   window,
   layout,
+  openOverlay,
 } from "herdr";
 import { findNode } from "./find-node.js";
 import { loadSettings } from "../settings.js";
@@ -719,9 +720,26 @@ export class Agents {
       run("space.select", { id: w.id });
       run("tab.select", { id: tab.id });
     };
-    // Herdr of the Storm: a pinned answer's tab (hots-pins) is a card too.
-    if (mods.some((p) => p.mod === "hots-pins"))
-      return pinCard({ t, id: `tab-${tab.id}`, name, focused: lit, onClick: select });
+    // Herdr of the Storm: a pinned answer's tab (hots-pins) is a card too. × on hover closes the tab; a right
+    // click opens hots-pins' card menu (Close tab, Remove pin). The pin is found through shared "hots-pins.tabs".
+    // #agent-guidance: always update in sync with mods/hots-pins/main.js (TABS, renderCardMenu: its rows and height)
+    const pinPane = mods.find((p) => p.mod === "hots-pins");
+    if (pinPane) {
+      const key = `tab-${tab.id}`, hovered = this.hovered === key;
+      const pin = Object.entries(shared("hots-pins.tabs") ?? {}).find(([, pane]) => pane === pinPane.pane)?.[0] ?? null;
+      return pinCard({
+        t, id: key, name, focused: lit, hovered, onClick: select,
+        onHover: (on, cx) => {
+          if (on) this.hovered = key;
+          else if (hovered) this.hovered = null;
+          cx.notify();
+        },
+        onClose: () => run("tab.close", { id: tab.id }),
+        // Without a record (a pane id that changed, as Herdr's WSL switch does) hots-pins finds the pin by the tab's name.
+        onMenu: () => openOverlay({ mod: "hots-pins", kind: "popup", width: 200, height: 2 * 5 + 2 * 31 + 4,
+          props: { view: "card", tab: tab.id, pane: pinPane.pane, name, pin } }),
+      });
+    }
     return h_flex()
       .id(`tab-${tab.id}`)
       .px(8)
