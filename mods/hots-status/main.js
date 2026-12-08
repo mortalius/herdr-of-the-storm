@@ -43,7 +43,9 @@ export default class WorkspaceStatus extends View {
     const cards = this.others.cards();
     for (const [address, s] of Object.entries(this.snaps)) {
       const x = session(s);
-      cards[address] = { used: x.used, size: x.size, model: x.model, cost: x.cost, agent: "claude" };
+      // session, folder: what hots-pane's Fork session resumes, and where (the folder Claude Code started in).
+      const folder = s.input?.workspace?.project_dir ?? s.input?.cwd ?? null;
+      cards[address] = { used: x.used, size: x.size, model: x.model, cost: x.cost, agent: "claude", session: s.input?.session_id ?? null, folder };
     }
     const json = JSON.stringify(cards);
     if (json === this.published) return;

@@ -62,7 +62,8 @@ A gradient from the portrait's side fills the card in the status color (gold whe
   while free heroes remain (92 heroes).
 - **Right-click a card**: **MVP this tab** (the card turns gold: a bright 2px frame, bright gold light across it with a sheen crossing it, an
   `MVP` badge on the portrait, thicker edge sweeps, never dimmed; **Remove MVP** undoes it), **Pin answer**,
-  **Sticky note…**, **Reroll hero** (another random hero for that terminal); a line; **Rename** (the pane's name,
+  **Sticky note…**, **Reroll hero** (another random hero for that terminal); while Claude Code runs in the terminal,
+  a line, the heading **Claude Code** and **Fork session** (see below); a line; **Rename** (the pane's name,
   shown on the card instead of the terminal's title), **Close** (the pane, as its header's × does; a lone pane takes its tab).
 - **Sticky notes**: **Sticky note…** offers ready notes (RESEARCH, REVIEW, WAIT, TODO, IDEA, BUG, PROD, each its
   own color) or your own text up to 14 characters in one of seven colors. The note is slapped over the card's
@@ -70,6 +71,10 @@ A gradient from the portrait's side fills the card in the status color (gold whe
   of tape and a shadow, the text in Ink Free (Segoe Print or Comic Sans where it is missing). A new note drops
   into place with a spring. One note per card; **Remove note** takes it off. The SVGs are written to
   `<home>/data/hots-sidebar/notes/`.
+- **Fork session** (a Claude Code card's menu): a new tab in the card's space runs
+  `claude --resume <session> --fork-session` in the folder the session started in: a second, independent session
+  with the conversation so far and its own session id; the original goes on untouched. Offered only while the
+  terminal runs Claude Code and its status line snapshot has a session (after the first answer).
 - **Right-click a space**: its menu starts with **New Terminal** and **New Claude Code** (a new tab in that
   space, in its folder), then Herdr's own items.
 - **Pins**: right-click a Claude Code terminal → **Pin answer**. With text selected, the answer holding it is
@@ -121,11 +126,11 @@ Mods:
 | --- | --- |
 | `hots-sidebar` | better-sidebar 3.10.0 (munza/herdr-mods) with `views/hero-card.js`: the cards, the heroes, `heroes/*.png` (61×61, 92 heroes) |
 | `hots-tabs` | tab bar; `new-split.js` the + button; `sideButton()` Pins / Notes; `focus-back.js` the mouse history; `focus-mode.js` focus mode (palette entry in `mod.json`) |
-| `hots-pane` | pane header and terminal menu (Pin answer first) |
+| `hots-pane` | pane header and terminal menu (Pin answer first); the hero card's menu with Fork session |
 | `hots-chrome` | brand row (`logo.svg`) and footer |
 | `hots-files`, `hots-preview`, `hots-confirm` | files panel with git state, file preview, confirm dialogs |
 | `hots-menu` | context menus, from Herdr's `menu`: New Terminal / New Claude Code for a space |
-| `hots-status` | status bar, from Herdr's `workspace-status`; publishes shared `claude-cards` (every agent's numbers) for the cards. `claude.js` reads Claude Code's snapshots; `agents.js` keeps one `ContextReader` per Codex, pi or opencode terminal of this computer: `context/` (reader, strategies), `limits/` (Codex's plan limits), `context-io.js` and `integrations/` (`agent-integrations.sh`, pi's extension, opencode's plugin), from Herdr Roundup's `roundup-pane` |
+| `hots-status` | status bar, from Herdr's `workspace-status`; publishes shared `claude-cards` (every agent's numbers, and Claude Code's session and folder for Fork session) for the cards. `claude.js` reads Claude Code's snapshots; `agents.js` keeps one `ContextReader` per Codex, pi or opencode terminal of this computer: `context/` (reader, strategies), `limits/` (Codex's plan limits), `context-io.js` and `integrations/` (`agent-integrations.sh`, pi's extension, opencode's plugin), from Herdr Roundup's `roundup-pane` |
 | `hots-pins` | the Pins tab, the pick dialog and the viewer window; pins in `<home>/pins/*.md` |
 | `hots-notes` | the Notes tab; notes in `<home>/notes/<space id>.md` |
 | `hots-reopen` | reopen a closed tab, from Herdr's `reopen-tab`: exact Claude Code sessions, the card's looks, pin tabs, the sidebar's list of closes |

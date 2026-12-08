@@ -9,7 +9,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, terminals, props, run, theme, settings, home, layout, openOverlay, shared, setShared } from "herdr";
+import { panes, spaces, terminals, props, run, theme, settings, home, layout, openOverlay, shared, setShared } from "herdr";
 import { closePane, givenName, fallbackName } from "./close.js";
 import { menuView, shortcut } from "./menu.js";
 import { folder, paneId, paneFrame } from "./header-text.js";
@@ -34,14 +34,32 @@ const pinRow = (term) => ({ label: "Pin answer", icon: "pin", act: () => {
   openOverlay({ mod: "hots-pins", kind: "dialog", width: 560, height: 460, props: { view: "pick", terminal: term.address, selected: Boolean(term.selection) } });
 } });
 
+// Fork session: Claude Code running in a card's terminal goes on as a second, independent session in a new tab of
+// its space: `claude --resume <id> --fork-session` in the session's folder starts a new session id with the
+// conversation so far, and the original carries on untouched. The session and its folder come from hots-status
+// (`claude-cards`, the status line snapshot); the program running there now must be Claude Code.
+// #agent-guidance: always update in sync with mods/hots-sidebar/views/hero-card.js (forkable: the menu's height) and mods/hots-status/main.js (publish: session, folder)
+const CARDS = "claude-cards";
+function forkable(address) {
+  const term = terminals().find((t) => t.address === address), card = shared(CARDS)?.[address];
+  return term?.program?.key === "claude" && card?.session ? card : null;
+}
+const forkRow = (target, card) => ({ label: "Fork session", icon: "mods/hots-pane/git-fork.svg", head: "Claude Code", act: () => {
+  const tab = panes().find((p) => p.pane === target.pane)?.tab;
+  const space = tab && spaces().find((s) => s.tabs.some((t) => t.id === tab));
+  run("tab.new", { name: "Claude Code", ...(space ? { space: space.id } : {}), ...(card.folder ? { folder: card.folder } : {}),
+    argv: ["claude", "--resume", card.session, "--fork-session"] });
+} });
+
 // A hero card's right-click menu (hots-sidebar's hero-card.js opens it with props `card`, sized to these rows).
 // #agent-guidance: always update in sync with mods/hots-sidebar/views/hero-card.js (HEROES_KEY, MVP, the menu's row count)
 const HEROES_KEY = "hots-sidebar.heroes", MVP = "hots-sidebar.spotlight";
 // Two groups, a line between them (menuView's `sep`): the card's looks and its answer (MVP, Pin answer, Sticky
 // note, Reroll hero), then the pane itself (Rename, Close; Close as the pane header's ×, through closePane).
+// Between them, while Claude Code runs there, a third under the heading "Claude Code": Fork session.
 function cardRows(target) {
   const term = terminals().find((t) => t.address === target.terminal), address = target.terminal;
-  const mvp = Boolean(shared(MVP)?.[address]);
+  const mvp = Boolean(shared(MVP)?.[address]), claude = forkable(address);
   const pane = inTab(target) ? [
     { label: "Rename", icon: "square-pen", sep: true, act: () => run("pane.rename", { pane: target.pane }), keys: shortcut(["pane.rename"]) },
     { label: "Close", icon: "x", act: () => closePane(target.pane), keys: shortcut(["hots-tabs.close-pane", "pane.close"]) },
@@ -63,6 +81,7 @@ function cardRows(target) {
       const cur = String(heroes[address] ?? "");
       setShared(HEROES_KEY, { ...heroes, [address]: cur.startsWith("-") ? cur : `-${cur}` });
     } },
+    ...(claude ? [forkRow(target, claude)] : []),
     ...pane,
   ];
 }

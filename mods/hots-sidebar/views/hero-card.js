@@ -234,13 +234,16 @@ export function heroCard(o) {
           .child(div().flex_1().min_w(0).child(third || div()))
           .when(Boolean(stats), (r) => r.child(percent(stats, t))))));
   // The card menu is hots-pane's terminal menu with props `card`, in two groups: MVP this tab, Pin answer,
-  // Sticky note… (and Remove note), Reroll hero; a line; Rename, Close. Sized to its rows and the line
-  // (hots-pane menu.js: PAD 5, ROW 31, LINE 9 = SEP_M 4 + SEP_H 1 + SEP_M 4).
-  // #agent-guidance: always update in sync with mods/hots-pane/main.js (cardRows)
+  // Sticky note… (and Remove note), Reroll hero; a line; Rename, Close. While Claude Code runs there, between
+  // them a headed group: a line, "Claude Code", Fork session. Sized to its rows, the line and the heading
+  // (hots-pane menu.js: PAD 5, ROW 31, LINE 9 = SEP_M 4 + SEP_H 1 + SEP_M 4, HEAD 28 = LINE + 3 + 14 + 2).
+  // #agent-guidance: always update in sync with mods/hots-pane/main.js (cardRows, forkable)
   const menu = (_e, cx) => {
     cx.stop_propagation();
-    const rows = 6 + (shared(NOTES)?.[o.address] ? 1 : 0);
-    openOverlay({ mod: "hots-pane", kind: "popup", width: 210, height: 2 * 5 + rows * 31 + 9 + 4,
+    const term = terminals().find((t) => t.address === o.address), card = shared(CARDS)?.[o.address];
+    const fork = term?.program?.key === "claude" && Boolean(card?.session);
+    const rows = 6 + (shared(NOTES)?.[o.address] ? 1 : 0) + (fork ? 1 : 0);
+    openOverlay({ mod: "hots-pane", kind: "popup", width: 210, height: 2 * 5 + rows * 31 + 9 + (fork ? 28 : 0) + 4,
       props: { tab: "pane", target: { pane: o.pane, terminal: o.address }, card: true } });
   };
   const wire = (el) => {

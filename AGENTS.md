@@ -61,7 +61,7 @@ follow those directives. Mods talk through `shared` keys:
 | `hots-pins.tabs` | `{pinId: pane}`, pin tabs | hots-pins, hots-reopen | hots-sidebar, hots-reopen |
 | `hots-reopen.pins` | closed pin tabs | hots-sidebar (`closed-pins.js`), hots-reopen | hots-reopen |
 | `mod-icons` | `{mod: iconPath}` for mod tabs | hots-pins | hots-tabs, hots-sidebar |
-| `claude-cards` | `{address: {used, size, model, cost, agent}}`, every agent's numbers (Claude Code, Codex, pi, opencode) despite the name | hots-status | hots-sidebar |
+| `claude-cards` | `{address: {used, size, model, cost, agent, session?, folder?}}`, every agent's numbers (Claude Code, Codex, pi, opencode) despite the name; `session`, `folder` for Claude Code only | hots-status | hots-sidebar, hots-pane (Fork session) |
 | `hots-confirm.open` | the open close dialog | hots-pane, hots-tabs; hots-confirm clears it | hots-confirm, hots-pane, hots-tabs |
 
 A terminal's `address` is `<machine>/<terminal>` on another machine, the bare terminal id on this one.

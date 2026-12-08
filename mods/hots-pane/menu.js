@@ -23,13 +23,14 @@ export function shortcut(actions) {
 export const PAD = 5, ROW = 31, SEP_M = 4, SEP_H = 1, HEAD_PT = 3, HEAD_PB = 2, HEAD_FONT = 11, HEAD_LINE = 14;
 export const LINE = SEP_M + SEP_H + SEP_M, HEAD = LINE + HEAD_PT + HEAD_LINE + HEAD_PB;
 
-// Rows are { label, icon (a workspace-chrome icon name, or a path with "/"), act, keys?, sep? }. The three choices for `kind` ("tab" or "pane") follow
+// Rows are { label, icon (a workspace-chrome icon name, or a path with "/"), act, keys?, sep?, head? }; `head`: a line
+// and that heading over the row (HEAD px). The three choices for `kind` ("tab" or "pane") follow
 // under "Ask before closing a tab/pane", a check where the commands carry their icon; with kind null
 // (a menu that closes nothing) they stay out.
 // ↑/↓ move, Enter runs, Esc closes. `view.at` is the highlighted row, `view.handle` the menu's focus.
 export function menuView(view, rows, kind) {
   const t = theme(), mode = kind ? confirmMode(kind) : null;
-  const list = [...rows, ...(kind ? MODES.map(([m, label], i) => ({ label, mode: m, head: i === 0, act: () => setConfirmMode(kind, m) })) : [])];
+  const list = [...rows, ...(kind ? MODES.map(([m, label], i) => ({ label, mode: m, head: i === 0 ? `Ask before closing a ${kind}` : null, act: () => setConfirmMode(kind, m) })) : [])];
   const choose = (i) => { closeOverlay(props().overlay); list[i]?.act(); };
   const line = () => div().mx(7).my(SEP_M).h(SEP_H).bg(t.border);
   return v_flex().id("menu").track_focus(view.handle).w_full().min_h(0).p(PAD).bg(t.popover).text_size(12.8)
@@ -44,7 +45,7 @@ export function menuView(view, rows, kind) {
     })
     .children(list.map((it, i) => v_flex()
       .when(Boolean(it.sep), el => el.child(line()))
-      .when(Boolean(it.head), el => el.child(line()).child(div().px(8).pt(HEAD_PT).pb(HEAD_PB).text_size(HEAD_FONT).text_color(t.dim).child(`Ask before closing a ${kind}`)))
+      .when(Boolean(it.head), el => el.child(line()).child(div().px(8).pt(HEAD_PT).pb(HEAD_PB).text_size(HEAD_FONT).text_color(t.dim).child(it.head)))
       .child(h_flex().id(`mi-${i}`).h(ROW).px(8).gap(9).rounded(7).items_center().text_color(t.foreground)
         .when(i === view.at, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
         .on_click(() => choose(i))
