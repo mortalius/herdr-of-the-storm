@@ -55,7 +55,7 @@ follow those directives. Mods talk through `shared` keys:
 
 | Key | Holds | Written by | Read by |
 | --- | --- | --- | --- |
-| `hots-sidebar.heroes` | `{address: heroId}` | hots-sidebar (first sight), hots-pane (Reroll), hots-reopen | hots-sidebar, hots-mrs (portraits) |
+| `hots-sidebar.heroes` | `{address: heroId}` | hots-sidebar (first sight), hots-pane (Reroll), hots-reopen | hots-sidebar, hots-mrs, hots-tools (portraits) |
 | `hots-sidebar.spotlight` | `{address: true}`, MVP cards | hots-pane (card menu), hots-reopen | hots-sidebar |
 | `hots-sidebar.notes` | `{address: {text, color, tilt, at}}`, sticky notes | hots-pane (sticky popup), hots-reopen | hots-sidebar |
 | `hots-pins.tabs` | `{pinId: pane}`, pin tabs | hots-pins, hots-reopen | hots-sidebar, hots-reopen |

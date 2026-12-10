@@ -2,6 +2,7 @@
 // read stopped. The status line wrapper's snapshot (extras/claude-code) names each terminal's transcript;
 // a terminal without Claude Code has none and is skipped.
 // #agent-guidance: always update in sync with extras/claude-code/herdr-statusline.sh and mods/hots-pins/pins.js (TURNS: the same snapshot)
+// #agent-guidance: always update in sync with mods/hots-tools/read.js (READ: the same snapshot and offset reading)
 import { exec, window, settings } from "herdr";
 import { mrsInLines } from "./mr.js";
 import { encoded } from "./gitlab.js";

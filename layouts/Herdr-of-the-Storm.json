@@ -170,6 +170,13 @@
                   "content": {
                     "mod": "hots-mrs"
                   }
+                },
+                {
+                  "id": "tools",
+                  "type": "block",
+                  "content": {
+                    "mod": "hots-tools"
+                  }
                 }
               ]
             }

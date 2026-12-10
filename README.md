@@ -77,6 +77,16 @@ to the pixel: [RECIPE.md](RECIPE.md).
 - MRs of sessions that are gone move down to **From closed sessions**, with **Clear all**.
 - Refreshed while the tab is on screen: every minute by default (Settings → Look → **MRs refresh**).
 
+### Tools: what the agent is doing, call by call
+
+- The **Tools** sidebar lists the tool calls of the focused Claude Code session, newest first, under the prompt
+  that led to them.
+- Each call shows the tool in its color (shell, read, edit, web, agent, MCP), what it worked on (the command's
+  description, the file and lines, the pattern, the URL), how long it took and whether it failed; still running
+  shows a spinner.
+- Click a call for its full input and the start of its result, with Copy buttons.
+- Chips filter by tool, or to the failed calls only.
+
 ### Status bar
 
 - The focused terminal's machine and branch, the number of agents.
@@ -132,7 +142,7 @@ Or by hand, from a clone of this repository (`<home>` is `~/.config/herdr-app`):
 
 The cards' model, context and cost and the status bar's limits come from a status line wrapper: without it
 Claude Code terminals show no numbers. It needs `jq` (macOS 15 and later ship it; older macOS: `brew install
-jq`); pins and the MRs tab also need `python3`. The MRs tab reads GitLab with the token git keeps for the
+jq`); pins and the MRs and Tools tabs also need `python3`. The MRs tab reads GitLab with the token git keeps for the
 MR's host (`git credential fill`, e.g. `~/.git-credentials`), or `GITLAB_TOKEN` when `GITLAB_HOST` names that host;
 a token with `read_api` is enough to read, approving needs `api`.
 
@@ -199,7 +209,7 @@ lost it (a machine restart, `hc server stop`): copy it to `~/.claude/` and add t
 
 Read-only `git` and `gh` in your spaces' folders (sidebar, files panel), `hc machine`, `sh -c cat` of the
 snapshot folder on each machine with spaces every few seconds, and `python3` on a terminal's machine when you
-pin an answer and every 15 seconds while the MRs tab is on screen (on Windows without WSL: the snapshots are read as files, and `powershell` when you pin or the MRs tab reads).
+pin an answer every 15 seconds while the MRs tab is on screen and every 2 seconds while the Tools tab is (on Windows without WSL: the snapshots are read as files, and `powershell` when you pin or the MRs or Tools tab reads).
 The MRs tab also runs `git credential fill` for a GitLab host and reads its API (`GET` of the MR and its approvals; `POST …/approve` or `…/unapprove` when you click Approve or Revoke approval). For Codex, pi and opencode terminals on this computer: `hc get` / `hc read`, `ps` (or
 `/proc/<pid>/environ`), `lsof`, `stat`, `tail`, `head`, `ls` and `find` on their session files under
 `~/.codex/sessions/` and on `~/.cache/herdr-of-the-storm/context/`, every 15 to 60 seconds per terminal; `rm` of

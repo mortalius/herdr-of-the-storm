@@ -171,8 +171,8 @@ export default class Tabs extends View {
           else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
         }).child(svg(icon).size(14)).child(label);
     };
-    // Herdr of the Storm: the right sidebar, layout stack `right` beside the panes (not in panel-body): Pins (hots-pins), Notes (hots-notes), MRs (hots-mrs).
-    // #agent-guidance: always update in sync with layouts/Herdr-of-the-Storm.json (stack `right`, children `pins`, `notes`, `mrs`) and keys.json (ctrl-shift-i)
+    // Herdr of the Storm: the right sidebar, layout stack `right` beside the panes (not in panel-body): Pins (hots-pins), Notes (hots-notes), MRs (hots-mrs), Tools (hots-tools).
+    // #agent-guidance: always update in sync with layouts/Herdr-of-the-Storm.json (stack `right`, children `pins`, `notes`, `mrs`, `tools`) and keys.json (ctrl-shift-i)
     const right = find(root, "right");
     const sideButton = (id, label, icon) => {
       const on = right && !right.hidden && right.active === id;
@@ -198,6 +198,7 @@ export default class Tabs extends View {
       .when(Boolean(find(right, "pins")), el => el.child(sideButton("pins", "Pins", "mods/workspace-chrome/pin.svg")))
       .when(Boolean(find(right, "notes")), el => el.child(sideButton("notes", "Notes", "mods/workspace-chrome/square-pen.svg")))
       .when(Boolean(find(right, "mrs")), el => el.child(sideButton("mrs", "MRs", "mods/hots-mrs/merge.svg")))
+      .when(Boolean(find(right, "tools")), el => el.child(sideButton("tools", "Tools", "mods/hots-tools/wrench.svg")))
       .child(h_flex().id("focus-mode").h(26).px(7).flex_none().items_center().rounded(6)
         .bg(this.focus.on ? t.selected : t.chrome).text_color(this.focus.on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)

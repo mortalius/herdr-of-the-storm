@@ -3,7 +3,7 @@
 Command a squad of coding agents like a Heroes of the Storm team: a Herdr App layout. Every terminal in the
 left sidebar is a hero card: a random hero's portrait, the hero's name in gold, the agent's model, its context
 use and cost, and a status chip with a soft light running along the card's edges. A right sidebar holds pinned
-Claude answers and one free-text note per space. The status bar carries the Claude Code account limits and the
+Claude answers, one free-text note per space, the space's merge requests and the focused session's tool calls. The status bar carries the Claude Code account limits and the
 focused session's numbers, and the mouse's side buttons jump back and forth between the terminals you used.
 
 ![Herdr of the Storm](preview.png)
@@ -22,12 +22,12 @@ Left to right:
 - **Work area**:
   - **Tab bar**, 42px: the space's tabs (program icon, name, status spinner or dot, × on the active one);
     a split **+** button (left half: new Claude Code tab; chevron: Claude Code or Terminal); **Files**,
-    **Changes**, **Pins**, **Notes**, **MRs** buttons; the **Focus mode** button (four corners); window buttons on
+    **Changes**, **Pins**, **Notes**, **MRs**, **Tools** buttons; the **Focus mode** button (four corners); window buttons on
     Windows and Linux.
   - **Panes** of the shown tab: radius 10, gap 8, 1px border, the accent color when focused, a 30px header
     (program icon, pane name, terminal id, folder, agent status; on hover rename, split, zoom, close).
   - **Files / Changes** panel, 368px (min 280, max 900), hidden until its button is clicked.
-  - **Right sidebar**, 300px (min 220): a stack of **Pins**, **Notes** and **MRs**, chosen by the tab bar's buttons.
+  - **Right sidebar**, 300px (min 220): a stack of **Pins**, **Notes**, **MRs** and **Tools**, chosen by the tab bar's buttons.
   - **Status bar**, 28px: the focused terminal's machine and branch, the number of agents, then for Claude Code:
     the 5-hour and weekly limits (bar, percent, time to reset), the model, the context (bar, percent,
     `244k/1M`), tokens in and out, cache hit and cost; for a Codex, pi or opencode terminal: its program's icon,
@@ -115,7 +115,26 @@ A gradient from the portrait's side fills the card in the status color (gold whe
   GitLab's token is looked up by the link's host on this computer: `git credential fill` (e.g. `~/.git-credentials`),
   then `GITLAB_TOKEN` / `GITLAB_ACCESS_TOKEN` only when `GITLAB_HOST` names that host; sent as `PRIVATE-TOKEN`, or as
   a Bearer token when GitLab refuses that. Without one the tab says how to add it.
-- **Pins / Notes / MRs buttons**: a click shows the right sidebar on that tab; a click on the lit one hides it.
+- **Tools**: the tool calls of the focused terminal's Claude Code session (while a pane without Claude Code has the
+  focus, the last one focused that has it). The header: a wrench, `Tools`, the number of calls, `N failed` in red
+  when some failed, and at the right the terminal's hero portrait (18px) and name. Under it chips (21px, 11.5px) of
+  the seven most used tools with their counts, a dot in the tool's color, and `failed` with its count: a click
+  shows only those calls, a second click all of them. Then the calls newest first, each turn under its prompt
+  (`›`, one line, dim, with its time; a slash command as `/name args`). A call is a row (radius 6, a 2px bar on its
+  left in the tool's color): the tool's name bold in its color (Bash and shells orange `#e5a55d`; Read, Grep, Glob
+  blue `#4f9dff`; Edit, Write green `#3fb950`; WebFetch, WebSearch violet `#a371f7`; Agent, Skill gold `#d4ad5c`;
+  MCP tools teal `#39c5cf`, named without their `mcp__server__` prefix), its title (Bash: the description; Read:
+  the file and the lines; Edit: the file and `−old +new` lines; Grep and Glob: the pattern; Agent: the
+  description; an MCP tool: its title, query, url or first text), at the right the time it took and a check (a
+  red × and a red tint when it failed; a spinner while the agent works on it, a red dot while it waits for you, `–`
+  when it was cut short); under it the detail in the terminal's font (Bash: the command; a file's folder; a
+  subagent's type; an MCP tool's server). A click opens it: each input field in a dark box (strings cut at 600
+  characters), the result's first 1200 characters (red when it failed), **Copy input** and **Copy result**.
+  A subagent's own calls are not listed: its Agent call stands for them. 150 calls are drawn, **Show older · N**
+  draws more; 3000 are kept per session, in memory (read again after a restart). Only while the tab is on
+  screen: the transcript every 2 s, from where the last read stopped; a new session in the terminal (`/clear`)
+  starts the list over.
+- **Pins / Notes / MRs / Tools buttons**: a click shows the right sidebar on that tab; a click on the lit one hides it.
   `ctrl-shift-i` toggles the right sidebar.
 - **Focus mode**: `F11`, the tab bar's four-corner button or **Focus mode** in the command palette
   (`hots-tabs.focus-mode`) makes the window fullscreen and hides the left sidebar, the right sidebar and the
@@ -142,7 +161,7 @@ Layout tree (`layouts/Herdr-of-the-Storm.json`), root `row`, `title: "Herdr of t
 - `work` column: `tabs` block `hots-tabs` 42px; `work-body` row (padding 8, gap 8): `main` block
   `{tab: "active"}` with pane header `hots-pane` 30px; `panel` column 368px hidden, `panel-body` stack
   `files` (`hots-files`) / `changes` (Herdr's `changes`); `right` stack 300px, `active: pins`, children
-  `pins` (`hots-pins`), `notes` (`hots-notes`) and `mrs` (`hots-mrs`); `status` block `hots-status` 28px.
+  `pins` (`hots-pins`), `notes` (`hots-notes`), `mrs` (`hots-mrs`) and `tools` (`hots-tools`); `status` block `hots-status` 28px.
   A second option `mrs_refresh` (choice `30` / `60` / `120` / `300` seconds, default `60`, read by `hots-mrs`).
 
 Mods:
@@ -150,7 +169,7 @@ Mods:
 | Mod | Role |
 | --- | --- |
 | `hots-sidebar` | better-sidebar 3.10.0 (munza/herdr-mods) with `views/hero-card.js`: the cards, the heroes, `heroes/*.png` (61×61, 92 heroes) |
-| `hots-tabs` | tab bar; `new-split.js` the + button; `sideButton()` Pins / Notes / MRs; `focus-back.js` the mouse history; `focus-mode.js` focus mode (palette entry in `mod.json`) |
+| `hots-tabs` | tab bar; `new-split.js` the + button; `sideButton()` Pins / Notes / MRs / Tools; `focus-back.js` the mouse history; `focus-mode.js` focus mode (palette entry in `mod.json`) |
 | `hots-pane` | pane header and terminal menu (Pin answer first); the hero card's menu with Fork session |
 | `hots-chrome` | brand row (`logo.svg`) and footer |
 | `hots-files`, `hots-preview`, `hots-confirm` | files panel with git state, file preview, confirm dialogs |
@@ -159,6 +178,7 @@ Mods:
 | `hots-pins` | the Pins tab, the pick dialog and the viewer window; pins in `<home>/pins/*.md` |
 | `hots-notes` | the Notes tab; notes in `<home>/notes/<space id>.md` |
 | `hots-mrs` | the MRs tab and a card's menu; `mr.js` the links and the chips (pure), `scan.js` the transcripts, `gitlab.js` the token and the API |
+| `hots-tools` | the Tools tab; `read.js` the transcript (from an offset), `calls.js` a call's color, title and detail (pure) |
 | `hots-reopen` | reopen a closed tab, from Herdr's `reopen-tab`: exact Claude Code sessions, the card's looks, pin tabs, the sidebar's list of closes |
 
 Herdr functions and commands: `spaces`, `focused`, `terminals`, `agents`, `panes`, `shared` / `setShared`,
@@ -168,8 +188,8 @@ Herdr functions and commands: `spaces`, `focused`, `terminals`, `agents`, `panes
 `layoutOptions`, gpui `window.toggle_fullscreen()`.
 
 Programs it runs: `sh -c cat ~/.cache/herdr-statusline/t*` on each machine with spaces (every few seconds,
-for the status bar and the cards); `python3` on a terminal's machine when you pin (reads that session's
-transcript under `~/.claude/projects/`). On Windows without WSL this computer's snapshots are read as files
+for the status bar and the cards); `python3` on a terminal's machine when you pin, every 15 s while the MRs tab is on
+screen and every 2 s while the Tools tab is (reads that session's transcript under `~/.claude/projects/`). On Windows without WSL this computer's snapshots are read as files
 (`readTextFile`, one per terminal) and a pin runs `powershell -EncodedCommand` instead of `python3`; `git` and `gh` (read-only, sidebar and files panel); `hc machine`; on reopen, `hc ls --all` / `hc get` and
 `sh` + `jq` on the closed terminal's machine (reads its snapshot).
 For Codex, pi and opencode on this computer, per terminal every 15 s while working and 60 s otherwise: `hc get`
@@ -218,6 +238,9 @@ Art: hero portraits from heroesofthestorm.fandom.com/wiki/Hero (61×61 PNG); the
 - Read the agents' files through `exec` (the `io` of `context-io.js`), not `fs` or `readTextFile`: in Herdr's WSL
   mode they are Linux paths in the distro. `agent-integrations.sh` there needs `HERDR_APP_HOME` set to the app
   home as the distro sees it (`/mnt/c/Users/<you>/.config/herdr-app`), or its links point nowhere.
+- Tools: Claude Code only (Codex, pi and opencode have no transcript it reads); a subagent's calls are not listed.
+  On Windows without WSL a transcript line over 64 KB is cut before it is read: a call with a huge input (a big
+  Write) can be missing there.
 - Built and checked on Herdr App 0.1.20; `hots-files` and `hots-preview` are clones of Herdr 0.1.18's mods.
 
 ## Done when
@@ -238,6 +261,8 @@ Art: hero portraits from heroesofthestorm.fandom.com/wiki/Hero (61×61 PNG); the
 - Write a GitLab MR link in a Claude Code session, open **MRs**: within 15 s a card shows its title, state,
   approvals and pipeline; a click opens it in the browser. Close that terminal: the card moves under
   **From closed sessions**; **Clear all** takes it away.
+- Focus a Claude Code terminal, open **Tools**: its calls are listed newest first under their prompts, a new call
+  shows within 2 s; a click on one shows its input and result; the `Bash` chip leaves only Bash calls.
 - The mouse's back button returns to the terminal focused before, and to a pin's tab as well.
 - Close a tab with Claude Code running, press `ctrl-shift-t`: it is back in place, in the same conversation,
   with the same hero. Right click the sidebar's empty space: the recent closes.
