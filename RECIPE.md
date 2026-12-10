@@ -22,12 +22,12 @@ Left to right:
 - **Work area**:
   - **Tab bar**, 42px: the space's tabs (program icon, name, status spinner or dot, × on the active one);
     a split **+** button (left half: new Claude Code tab; chevron: Claude Code or Terminal); **Files**,
-    **Changes**, **Pins**, **Notes** buttons; the **Focus mode** button (four corners); window buttons on
+    **Changes**, **Pins**, **Notes**, **MRs** buttons; the **Focus mode** button (four corners); window buttons on
     Windows and Linux.
   - **Panes** of the shown tab: radius 10, gap 8, 1px border, the accent color when focused, a 30px header
     (program icon, pane name, terminal id, folder, agent status; on hover rename, split, zoom, close).
   - **Files / Changes** panel, 368px (min 280, max 900), hidden until its button is clicked.
-  - **Right sidebar**, 300px (min 220): a stack of **Pins** and **Notes**, chosen by the tab bar's buttons.
+  - **Right sidebar**, 300px (min 220): a stack of **Pins**, **Notes** and **MRs**, chosen by the tab bar's buttons.
   - **Status bar**, 28px: the focused terminal's machine and branch, the number of agents, then for Claude Code:
     the 5-hour and weekly limits (bar, percent, time to reset), the model, the context (bar, percent,
     `244k/1M`), tokens in and out, cache hit and cost; for a Codex, pi or opencode terminal: its program's icon,
@@ -91,7 +91,31 @@ A gradient from the portrait's side fills the card in the status color (gold whe
 - **Notes**: one free-text note per space, shared by every tab, terminal and agent in it. The Notes tab shows
   the shown space's note and its name; it saves a second after typing stops, on blur and on a switch.
   Escape gives the keyboard back to the terminal.
-- **Pins / Notes buttons**: a click shows the right sidebar on that tab; a click on the lit one hides it.
+- **MRs**: the GitLab merge requests of the shown space. A link `https://<host>/<group>/<project>/-/merge_requests/<n>`
+  that you or Claude write in a Claude Code session of one of the space's terminals (prompts and answers; not tool
+  calls or their output, so a tool listing fifty MRs does not flood it; not documentation hosts like
+  `gitlab.example.com`) adds a card: the title, `group/project!n` with the portrait of the hero whose terminal it
+  came from (19px), and chips (19px, 10.8px bold); title 13.6px, card padding 9px: the state (`OPEN` green, `DRAFT` grey, `MERGED` violet, `CLOSED`), approvals (`✓ 2/2` green
+  when enough, `1/2` gold, the approvers' names on hover), the pipeline (`passed`, `running`, `failed`…) and
+  mergeability (`ready`, or the blocker: `conflicts`, `rebase`, `threads`, `needs approval`, `pipeline`…). A bar on
+  the card's left gives the overall color: red when someone must act (a failed pipeline, conflicts), gold while
+  waiting, green when ready. Open MRs come first, those needing action on top; merged and closed ones last, dimmed.
+  An open MR that GitLab lets the token's owner approve, not approved by them yet, has a yellow **✓ Approve** button
+  (filled `#f5c542`, dark text, 24px) on a row of its own under the chips: `POST …/approve`, a toast with the result (or GitLab's reason: the token needs the `api` scope,
+  a project may forbid approving one's own MR), then the card is read again.
+  Click: the MR in the default browser (`explorer.exe` from WSL). Right-click: **Open in browser**, **Copy link**,
+  **Go to session**, **Approve** or **Revoke approval** (`…/unapprove`) when they apply, **Refresh**, **Remove**; × on hover removes it too, and a removed MR does not come back.
+  An MR whose session is gone (its terminal closed, Claude Code quit there, or another session started in it) is
+  kept but goes down to **From closed sessions · N**, a subsection under a line that shows only when there is one,
+  its cards a little dimmed; its **Clear all** removes them all (as × does), × still removes one. Named again in a
+  running session, an MR comes back up. The header's ↻ reads everything again. Only while the tab is on screen: the
+  transcripts are read every 15 s (from where the last read stopped), the open MRs of running sessions from GitLab
+  every minute (option **MRs refresh** in Settings → Look: 30 s, 1, 2 or 5 minutes); merged and closed ones, and
+  those from closed sessions, when the tab comes on screen and on ↻. Kept per space in the mod's localStorage, across restarts.
+  GitLab's token is looked up by the link's host on this computer: `git credential fill` (e.g. `~/.git-credentials`),
+  then `GITLAB_TOKEN` / `GITLAB_ACCESS_TOKEN` only when `GITLAB_HOST` names that host; sent as `PRIVATE-TOKEN`, or as
+  a Bearer token when GitLab refuses that. Without one the tab says how to add it.
+- **Pins / Notes / MRs buttons**: a click shows the right sidebar on that tab; a click on the lit one hides it.
   `ctrl-shift-i` toggles the right sidebar.
 - **Focus mode**: `F11`, the tab bar's four-corner button or **Focus mode** in the command palette
   (`hots-tabs.focus-mode`) makes the window fullscreen and hides the left sidebar, the right sidebar and the
@@ -118,14 +142,15 @@ Layout tree (`layouts/Herdr-of-the-Storm.json`), root `row`, `title: "Herdr of t
 - `work` column: `tabs` block `hots-tabs` 42px; `work-body` row (padding 8, gap 8): `main` block
   `{tab: "active"}` with pane header `hots-pane` 30px; `panel` column 368px hidden, `panel-body` stack
   `files` (`hots-files`) / `changes` (Herdr's `changes`); `right` stack 300px, `active: pins`, children
-  `pins` (`hots-pins`) and `notes` (`hots-notes`); `status` block `hots-status` 28px.
+  `pins` (`hots-pins`), `notes` (`hots-notes`) and `mrs` (`hots-mrs`); `status` block `hots-status` 28px.
+  A second option `mrs_refresh` (choice `30` / `60` / `120` / `300` seconds, default `60`, read by `hots-mrs`).
 
 Mods:
 
 | Mod | Role |
 | --- | --- |
 | `hots-sidebar` | better-sidebar 3.10.0 (munza/herdr-mods) with `views/hero-card.js`: the cards, the heroes, `heroes/*.png` (61×61, 92 heroes) |
-| `hots-tabs` | tab bar; `new-split.js` the + button; `sideButton()` Pins / Notes; `focus-back.js` the mouse history; `focus-mode.js` focus mode (palette entry in `mod.json`) |
+| `hots-tabs` | tab bar; `new-split.js` the + button; `sideButton()` Pins / Notes / MRs; `focus-back.js` the mouse history; `focus-mode.js` focus mode (palette entry in `mod.json`) |
 | `hots-pane` | pane header and terminal menu (Pin answer first); the hero card's menu with Fork session |
 | `hots-chrome` | brand row (`logo.svg`) and footer |
 | `hots-files`, `hots-preview`, `hots-confirm` | files panel with git state, file preview, confirm dialogs |
@@ -133,6 +158,7 @@ Mods:
 | `hots-status` | status bar, from Herdr's `workspace-status`; publishes shared `claude-cards` (every agent's numbers, and Claude Code's session and folder for Fork session) for the cards. `claude.js` reads Claude Code's snapshots; `agents.js` keeps one `ContextReader` per Codex, pi or opencode terminal of this computer: `context/` (reader, strategies), `limits/` (Codex's plan limits), `context-io.js` and `integrations/` (`agent-integrations.sh`, pi's extension, opencode's plugin), from Herdr Roundup's `roundup-pane` |
 | `hots-pins` | the Pins tab, the pick dialog and the viewer window; pins in `<home>/pins/*.md` |
 | `hots-notes` | the Notes tab; notes in `<home>/notes/<space id>.md` |
+| `hots-mrs` | the MRs tab and a card's menu; `mr.js` the links and the chips (pure), `scan.js` the transcripts, `gitlab.js` the token and the API |
 | `hots-reopen` | reopen a closed tab, from Herdr's `reopen-tab`: exact Claude Code sessions, the card's looks, pin tabs, the sidebar's list of closes |
 
 Herdr functions and commands: `spaces`, `focused`, `terminals`, `agents`, `panes`, `shared` / `setShared`,
@@ -181,6 +207,9 @@ Art: hero portraits from heroesofthestorm.fandom.com/wiki/Hero (61×61 PNG); the
 - Mouse history lives in memory: empty after a restart. Heroes are kept per terminal address; a list over 400
   entries is trimmed to live terminals.
 - Notes of closed spaces stay as files. Pins and notes live in the app home, outside the mods.
+- MRs: only a terminal's current Claude Code session is read; links in a session it ran before the tab first
+  looked are not found. MRs on GitLab only (no GitHub PRs). The token never leaves the mod's memory; GitLab is
+  reached with `fetch` from the app, so a GitLab behind a VPN needs the VPN on the app's side.
 - Codex, pi and opencode: their numbers only where they can be tied to the terminal, never guessed. Codex is
   found by the rollout its process holds open (`lsof`; Herdr starts it as `codex --no-daemon`) or by the thread id
   in its title (`agent-integrations.sh install codex`); pi by its extension's file or its footer on screen
@@ -206,6 +235,9 @@ Art: hero portraits from heroesofthestorm.fandom.com/wiki/Hero (61×61 PNG); the
 - **Notes** shows the same note in every tab of a space and another note in another space; it survives a restart.
 - Right-click a Claude Code terminal → **Pin answer** adds a row to **Pins**; clicking it opens the answer;
   **Open in a tab** turns it into a tab with a pin icon.
+- Write a GitLab MR link in a Claude Code session, open **MRs**: within 15 s a card shows its title, state,
+  approvals and pipeline; a click opens it in the browser. Close that terminal: the card moves under
+  **From closed sessions**; **Clear all** takes it away.
 - The mouse's back button returns to the terminal focused before, and to a pin's tab as well.
 - Close a tab with Claude Code running, press `ctrl-shift-t`: it is back in place, in the same conversation,
   with the same hero. Right click the sidebar's empty space: the recent closes.

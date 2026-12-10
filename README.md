@@ -66,6 +66,17 @@ to the pixel: [RECIPE.md](RECIPE.md).
 
 - Free text shared by every tab and agent in the space, saved as you type, kept across restarts.
 
+### MRs: the merge requests your agents talk about
+
+- GitLab MR links written in a space's Claude Code sessions (by you or Claude) collect in the **MRs** sidebar,
+  one list per space.
+- Each card shows the title, the project, the state (open, draft, merged, closed), approvals (`✓ 2/2`, who
+  approved on hover), the pipeline and whether it can be merged or what blocks it; a colored edge sums it up.
+- **Approve** right on the card (as you, with your GitLab token); right-click to revoke it.
+- Click to open it in the browser; right-click for Copy link, Go to session, Refresh, Remove.
+- MRs of sessions that are gone move down to **From closed sessions**, with **Clear all**.
+- Refreshed while the tab is on screen: every minute by default (Settings → Look → **MRs refresh**).
+
 ### Status bar
 
 - The focused terminal's machine and branch, the number of agents.
@@ -121,7 +132,9 @@ Or by hand, from a clone of this repository (`<home>` is `~/.config/herdr-app`):
 
 The cards' model, context and cost and the status bar's limits come from a status line wrapper: without it
 Claude Code terminals show no numbers. It needs `jq` (macOS 15 and later ship it; older macOS: `brew install
-jq`); pins also need `python3`.
+jq`); pins and the MRs tab also need `python3`. The MRs tab reads GitLab with the token git keeps for the
+MR's host (`git credential fill`, e.g. `~/.git-credentials`), or `GITLAB_TOKEN` when `GITLAB_HOST` names that host;
+a token with `read_api` is enough to read, approving needs `api`.
 
 ```sh
 cp extras/claude-code/herdr-statusline.sh ~/.claude/ && chmod +x ~/.claude/herdr-statusline.sh
@@ -186,11 +199,12 @@ lost it (a machine restart, `hc server stop`): copy it to `~/.claude/` and add t
 
 Read-only `git` and `gh` in your spaces' folders (sidebar, files panel), `hc machine`, `sh -c cat` of the
 snapshot folder on each machine with spaces every few seconds, and `python3` on a terminal's machine when you
-pin an answer (on Windows without WSL: the snapshots are read as files, and `powershell` when you pin). For Codex, pi and opencode terminals on this computer: `hc get` / `hc read`, `ps` (or
+pin an answer and every 15 seconds while the MRs tab is on screen (on Windows without WSL: the snapshots are read as files, and `powershell` when you pin or the MRs tab reads).
+The MRs tab also runs `git credential fill` for a GitLab host and reads its API (`GET` of the MR and its approvals; `POST …/approve` or `…/unapprove` when you click Approve or Revoke approval). For Codex, pi and opencode terminals on this computer: `hc get` / `hc read`, `ps` (or
 `/proc/<pid>/environ`), `lsof`, `stat`, `tail`, `head`, `ls` and `find` on their session files under
 `~/.codex/sessions/` and on `~/.cache/herdr-of-the-storm/context/`, every 15 to 60 seconds per terminal; `rm` of
 that folder's files of ended terminals. The mods write under the Herdr app home only (`pins/`, `notes/`, their own data). No network
-of its own; `gh` reaches GitHub for repositories hosted there.
+of its own besides the MRs tab's GitLab reads; `gh` reaches GitHub for repositories hosted there.
 
 ## Credits and licence
 

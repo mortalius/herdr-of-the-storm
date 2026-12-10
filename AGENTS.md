@@ -55,13 +55,14 @@ follow those directives. Mods talk through `shared` keys:
 
 | Key | Holds | Written by | Read by |
 | --- | --- | --- | --- |
-| `hots-sidebar.heroes` | `{address: heroId}` | hots-sidebar (first sight), hots-pane (Reroll), hots-reopen | hots-sidebar |
+| `hots-sidebar.heroes` | `{address: heroId}` | hots-sidebar (first sight), hots-pane (Reroll), hots-reopen | hots-sidebar, hots-mrs (portraits) |
 | `hots-sidebar.spotlight` | `{address: true}`, MVP cards | hots-pane (card menu), hots-reopen | hots-sidebar |
 | `hots-sidebar.notes` | `{address: {text, color, tilt, at}}`, sticky notes | hots-pane (sticky popup), hots-reopen | hots-sidebar |
 | `hots-pins.tabs` | `{pinId: pane}`, pin tabs | hots-pins, hots-reopen | hots-sidebar, hots-reopen |
 | `hots-reopen.pins` | closed pin tabs | hots-sidebar (`closed-pins.js`), hots-reopen | hots-reopen |
 | `mod-icons` | `{mod: iconPath}` for mod tabs | hots-pins | hots-tabs, hots-sidebar |
 | `claude-cards` | `{address: {used, size, model, cost, agent, session?, folder?}}`, every agent's numbers (Claude Code, Codex, pi, opencode) despite the name; `session`, `folder` for Claude Code only | hots-status | hots-sidebar, hots-pane (Fork session) |
+| `hots-mrs.do` | `{op: "refresh" \| "remove" \| "approve" \| "unapprove", url, space, at}`, a card menu's request | hots-mrs (card menu) | hots-mrs (panel) |
 | `hots-confirm.open` | the open close dialog | hots-pane, hots-tabs; hots-confirm clears it | hots-confirm, hots-pane, hots-tabs |
 
 A terminal's `address` is `<machine>/<terminal>` on another machine, the bare terminal id on this one.
